@@ -9,24 +9,32 @@ mod filters;
 const INPUT_DIR: &str = "input";
 const OUTPUT_DIR: &str = "output";
 
-const FILTER: &str = "gray";
-
 fn main() {
     /*
-     * Utilisations
+     * Utilisation
      *
-     * Mode 1 : fichier passé en argument → `cargo run -- ~/Images/image.png`
-     * Mode 2 : sans argument → tout le contenu de `./input`
+     * cargo run -- [filtre] [chemin]
+     *   - filtre : gray | invert ; 'gray' par défaut
+     *   - chemin : un fichier OU un dossier ; './input/' par défaut
      */
     let args: Vec<String> = std::env::args().collect();
 
-    let filter = if filters::is_valid(FILTER) {
-        FILTER
-    } else {
-        "gray"
+    let filter = match args.get(1).map(String::as_str) {
+        Some(f) if filters::is_valid(f) => f.to_string(),
+        Some(other) => {
+            eprintln!("❌ Filtre inconnu : '{other}'");
+            eprintln!(
+                "ℹ️  Usage : cargo run -- <filtre> [chemin]\n \
+                 filtres : {}\n \
+                 chemin  : un fichier image ou un dossier (défaut : ./input/)",
+                filters::FILTERS.join(" | ")
+            );
+            std::process::exit(1);
+        }
+        None => filters::FILTERS[0].to_string(),
     };
 
-    let path = args.get(1).map(String::as_str).unwrap_or(INPUT_DIR);
+    let path = args.get(2).map(String::as_str).unwrap_or(INPUT_DIR);
 
     let inputs = collect_inputs(path);
     if inputs.is_empty() {
