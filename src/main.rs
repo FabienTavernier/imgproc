@@ -5,6 +5,8 @@ use image::{DynamicImage, ImageFormat};
 const INPUT_DIR: &str = "input";
 const OUTPUT_DIR: &str = "output";
 
+const FILTER: &str = "gray";
+
 fn main() {
     /*
      * Utilisations
@@ -75,17 +77,10 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
     let (width, height) = img.dimensions();
     println!("{input} : {width} x {height} pixels…");
 
-    for pixel in img.pixels_mut() {
-        let r = pixel[0] as f32;
-        let g = pixel[1] as f32;
-        let b = pixel[2] as f32;
-
-        // https://fr.wikipedia.org/wiki/Niveau_de_gris#:~:text=recommandation%20709
-        let gray = (0.2126 * r + 0.7152 * g + 0.0722 * b).round() as u8;
-
-        pixel[0] = gray;
-        pixel[1] = gray;
-        pixel[2] = gray;
+    match FILTER {
+        "gray" => apply_grayscale(&mut img),
+        "invert" => apply_invert(&mut img),
+        _ => unreachable!("Filtre inconnu"),
     }
 
     std::fs::create_dir_all(OUTPUT_DIR)?;
@@ -103,13 +98,36 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn apply_grayscale(img: &mut image::ImageBuffer<image::Rgba<u8>, Vec<u8>>) {
+    for pixel in img.pixels_mut() {
+        let r = pixel[0] as f32;
+        let g = pixel[1] as f32;
+        let b = pixel[2] as f32;
+
+        // https://fr.wikipedia.org/wiki/Niveau_de_gris#:~:text=recommandation%20709
+        let gray = (0.2126 * r + 0.7152 * g + 0.0722 * b).round() as u8;
+
+        pixel[0] = gray;
+        pixel[1] = gray;
+        pixel[2] = gray;
+    }
+}
+
+fn apply_invert(img: &mut image::ImageBuffer<image::Rgba<u8>, Vec<u8>>) {
+    for pixel in img.pixels_mut() {
+        pixel[0] = 255 - pixel[0];
+        pixel[1] = 255 - pixel[1];
+        pixel[2] = 255 - pixel[2];
+    }
+}
+
 fn output_path(input: &str) -> String {
     let path = Path::new(input);
 
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or_default().to_string_lossy();
 
-    format!("{OUTPUT_DIR}/{stem}_gray.{ext}")
+    format!("{OUTPUT_DIR}/{stem}_{FILTER}.{ext}")
 }
 
 fn supports_alpha(format: ImageFormat) -> bool {
