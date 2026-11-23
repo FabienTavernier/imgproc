@@ -26,10 +26,17 @@ pub fn parse_args(args: &[String]) -> Args {
         args.get(1).map(String::as_str),
         args.get(2).map(String::as_str),
     ) {
+        // `cargo run` : tout par défaut
+        (None, None) => Args {
+            filter: filters::DEFAULT_FILTER.to_string(),
+            path: INPUT_DIR.to_string(),
+        },
+        // `cargo run -- gray input/suzette.jpg` : filtre et chemin explicites
         (Some(f), path) if filters::is_valid(f) => Args {
             filter: f.to_string(),
             path: path.unwrap_or(INPUT_DIR).to_string(),
         },
+        // `cargo run -- input/suzette.jpg` : pas de filtre, c'est un chemin
         (Some(p), None) => Args {
             filter: filters::DEFAULT_FILTER.to_string(),
             path: p.to_string(),
