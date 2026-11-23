@@ -9,75 +9,63 @@ mod filters;
 const INPUT_DIR: &str = "input";
 const OUTPUT_DIR: &str = "output";
 
+struct Args {
+    filter: String,
+    path: String,
+}
+
 fn main() {
-    /*
-     * Utilisation
-     *
-     * cargo run -- [filtre] [chemin]
-     *   - filtre : gray | invert ; 'gray' par défaut
-     *   - chemin : un fichier OU un dossier ; './input/' par défaut
-     */
     let args: Vec<String> = std::env::args().collect();
+    let args = parse_args(&args);
 
-    let (filter, path) = match (
-        args.get(1).map(String::as_str),
-        args.get(2).map(String::as_str),
-    ) {
-        // `cargo run -- gray input/suzette.jpg` : filtre + chemin explicites
-        (Some(f), path) if filters::is_valid(f) => (f.to_string(), path.unwrap_or(INPUT_DIR)),
-
-        // `cargo run -- input/suzette.jpg` : pas un filtre → c'est un chemin
-        (Some(p), None) => (filters::FILTERS[0].to_string(), p),
-
-        _ => {
-            eprintln!("❌ Arguments invalides.");
-            print_usage();
-            std::process::exit(1);
-        }
-    };
-
-    let inputs = collect_inputs(path);
+    let inputs = collect_inputs(&args.path);
     if inputs.is_empty() {
-        eprintln!("⚠️  Aucune image à traiter dans '{path}'.");
+        eprintln!("⚠️  Aucune image à traiter dans '{}'.", args.path);
         std::process::exit(1);
     }
 
-    println!(
-        "ℹ️  Filtre '{filter}' — {count} fichier(s) à traiter",
-        count = inputs.len()
-    );
-
-    let mut ok = 0;
-    for input in &inputs {
-        let input = input.to_string_lossy();
-        match process_file(&input, &filter) {
-            Ok(output) => {
-                println!("✅ {output}");
-                ok += 1;
-            }
-            Err(e) => eprintln!("⚠️  Ignoré '{input}' : {e}"),
-        }
-    }
-
-    let failed = inputs.len() - ok;
+    let failed = run_batch(&args.filter, &inputs);
     if failed > 0 {
         eprintln!("⚠️  {failed} fichier(s) en échec sur {}.", inputs.len());
         std::process::exit(2);
     }
+
     println!("✅ Lot terminé.");
 }
 
 fn print_usage() {
     eprintln!(
-        "ℹ️  Utilisation :\n \
-         \t cargo run -- [filtre] [chemin]\n \
-         \t\t filtres : {} (défaut : gray)\n \
-         \t\t chemin  : un fichier ou un dossier (défaut : ./input/)\n \
-         \t Exemples :\n \
-         \t\t cargo run -- invert input/suzette.jpg\n \
-         \t\t cargo run -- input/suzette.jpg (filtre gray par défaut)",
-        filters::FILTERS.join(" | ")
+        "ℹ️  Utilisation :\n    \
+         cargo run -- [filtre] [chemin]\n        \
+         filtres : {list} (défaut : {default})\n        \
+         chemin  : un fichier ou un dossier (défaut : ./input/)\n    \
+         Exemples :\n        \
+         cargo run -- invert input/suzette.jpg\n        \
+         cargo run -- input/suzette.jpg (filtre {default} par défaut)",
+        list = filters::FILTERS.join(" | "),
+        default = filters::DEFAULT_FILTER
     );
+}
+
+fn parse_args(args: &[String]) -> Args {
+    match (
+        args.get(1).map(String::as_str),
+        args.get(2).map(String::as_str),
+    ) {
+        (Some(f), path) if filters::is_valid(f) => Args {
+            filter: f.to_string(),
+            path: path.unwrap_or(INPUT_DIR).to_string(),
+        },
+        (Some(p), None) => Args {
+            filter: filters::DEFAULT_FILTER.to_string(),
+            path: p.to_string(),
+        },
+        _ => {
+            eprintln!("❌ Arguments invalides.");
+            print_usage();
+            std::process::exit(1);
+        }
+    }
 }
 
 fn collect_inputs(path: &str) -> Vec<PathBuf> {
@@ -109,7 +97,28 @@ fn collect_inputs(path: &str) -> Vec<PathBuf> {
     }
 }
 
-fn process_file(input: &str, filter: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn run_batch(filter: &str, inputs: &[PathBuf]) -> usize {
+    println!(
+        "ℹ️  Filtre '{filter}' — {count} fichier(s) à traiter",
+        count = inputs.len()
+    );
+
+    let mut ok = 0;
+
+    for input in inputs {
+        match process_file(input, filter) {
+            Ok(output) => {
+                println!("    ✅ {output}");
+                ok += 1;
+            }
+            Err(e) => eprintln!("    ⚠️  Ignoré '{}' : {e}", input.display()),
+        }
+    }
+
+    inputs.len() - ok
+}
+
+fn process_file(input: &Path, filter: &str) -> Result<String, Box<dyn std::error::Error>> {
     let format =
         ImageFormat::from_path(input).map_err(|_| "extension de fichier inconnue".to_string())?;
 
@@ -136,9 +145,7 @@ fn process_file(input: &str, filter: &str) -> Result<String, Box<dyn std::error:
     Ok(output)
 }
 
-fn output_path(input: &str, filter: &str) -> String {
-    let path = Path::new(input);
-
+fn output_path(path: &Path, filter: &str) -> String {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or_default().to_string_lossy();
 
