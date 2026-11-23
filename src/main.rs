@@ -19,22 +19,22 @@ fn main() {
      */
     let args: Vec<String> = std::env::args().collect();
 
-    let filter = match args.get(1).map(String::as_str) {
-        Some(f) if filters::is_valid(f) => f.to_string(),
-        Some(other) => {
-            eprintln!("❌ Filtre inconnu : '{other}'");
-            eprintln!(
-                "ℹ️  Usage : cargo run -- <filtre> [chemin]\n \
-                 filtres : {}\n \
-                 chemin  : un fichier image ou un dossier (défaut : ./input/)",
-                filters::FILTERS.join(" | ")
-            );
+    let (filter, path) = match (
+        args.get(1).map(String::as_str),
+        args.get(2).map(String::as_str),
+    ) {
+        // `cargo run -- gray input/suzette.jpg` : filtre + chemin explicites
+        (Some(f), path) if filters::is_valid(f) => (f.to_string(), path.unwrap_or(INPUT_DIR)),
+
+        // `cargo run -- input/suzette.jpg` : pas un filtre → c'est un chemin
+        (Some(p), None) => (filters::FILTERS[0].to_string(), p),
+
+        _ => {
+            eprintln!("❌ Arguments invalides.");
+            print_usage();
             std::process::exit(1);
         }
-        None => filters::FILTERS[0].to_string(),
     };
-
-    let path = args.get(2).map(String::as_str).unwrap_or(INPUT_DIR);
 
     let inputs = collect_inputs(path);
     if inputs.is_empty() {
@@ -65,6 +65,19 @@ fn main() {
         std::process::exit(2);
     }
     println!("✅ Lot terminé.");
+}
+
+fn print_usage() {
+    eprintln!(
+        "ℹ️  Utilisation :\n \
+         \t cargo run -- [filtre] [chemin]\n \
+         \t\t filtres : {} (défaut : gray)\n \
+         \t\t chemin  : un fichier ou un dossier (défaut : ./input/)\n \
+         \t Exemples :\n \
+         \t\t cargo run -- invert input/suzette.jpg\n \
+         \t\t cargo run -- input/suzette.jpg (filtre gray par défaut)",
+        filters::FILTERS.join(" | ")
+    );
 }
 
 fn collect_inputs(path: &str) -> Vec<PathBuf> {
