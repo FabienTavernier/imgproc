@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageFormat};
 
+mod filters;
+
 const INPUT_DIR: &str = "input";
 const OUTPUT_DIR: &str = "output";
 
@@ -11,13 +13,13 @@ fn main() {
     /*
      * Utilisations
      *
-     * Mode 1 : fichier passé en argument → `cargo run -- ~/Images/image.png`
-     * Mode 2 : sans argument → tout le contenu de `./input`
+     * Mode 1 : fichier passé en argument → `cargo run -- ~/Images/image.png`
+     * Mode 2 : sans argument → tout le contenu de `./input`
      */
     match std::env::args().nth(1) {
         Some(input) => {
             if let Err(e) = process_file(&input) {
-                eprintln!("❌ Erreur sur '{input}' : {e}");
+                eprintln!("❌ Erreur sur '{input}' : {e}");
                 std::process::exit(1);
             }
         }
@@ -29,8 +31,8 @@ fn process_directory(dir: &str) {
     let entries = std::fs::read_dir(dir)
         .unwrap_or_else(|e| {
             eprintln!(
-                "❌ Impossible de lire le dossier '{dir}' : {e}\n\
-                 ℹ️ Créez un dossier 'input/' avec vos images, ou passez un fichier en argument :\n  \
+                "❌ Impossible de lire le dossier '{dir}' : {e}\n\
+                 ℹ️ Créez un dossier 'input/' avec vos images, ou passez un fichier en argument :\n  \
                  cargo run -- chemin/vers/image.png"
             );
             std::process::exit(1);
@@ -53,12 +55,12 @@ fn process_directory(dir: &str) {
         files.len()
     );
 
-    // Chaque fichier est traité indépendamment :
+    // Chaque fichier est traité indépendamment :
     // une erreur ne bloque pas le lot
     for path in &files {
         let path_str = path.to_string_lossy();
         if let Err(e) = process_file(&path_str) {
-            eprintln!("⚠️ Ignoré '{path_str}' : {e}");
+            eprintln!("⚠️ Ignoré '{path_str}' : {e}");
         }
     }
 }
@@ -75,13 +77,9 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
     let mut img = image::open(input)?.to_rgba8();
 
     let (width, height) = img.dimensions();
-    println!("{input} : {width} x {height} pixels…");
+    println!("{input} : {width} x {height} pixels…");
 
-    match FILTER {
-        "gray" => apply_grayscale(&mut img),
-        "invert" => apply_invert(&mut img),
-        _ => unreachable!("Filtre inconnu"),
-    }
+    filters::apply(FILTER, &mut img);
 
     std::fs::create_dir_all(OUTPUT_DIR)?;
 
@@ -96,29 +94,6 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
 
     println!("✅ {output}");
     Ok(())
-}
-
-fn apply_grayscale(img: &mut image::ImageBuffer<image::Rgba<u8>, Vec<u8>>) {
-    for pixel in img.pixels_mut() {
-        let r = pixel[0] as f32;
-        let g = pixel[1] as f32;
-        let b = pixel[2] as f32;
-
-        // https://fr.wikipedia.org/wiki/Niveau_de_gris#:~:text=recommandation%20709
-        let gray = (0.2126 * r + 0.7152 * g + 0.0722 * b).round() as u8;
-
-        pixel[0] = gray;
-        pixel[1] = gray;
-        pixel[2] = gray;
-    }
-}
-
-fn apply_invert(img: &mut image::ImageBuffer<image::Rgba<u8>, Vec<u8>>) {
-    for pixel in img.pixels_mut() {
-        pixel[0] = 255 - pixel[0];
-        pixel[1] = 255 - pixel[1];
-        pixel[2] = 255 - pixel[2];
-    }
 }
 
 fn output_path(input: &str) -> String {
