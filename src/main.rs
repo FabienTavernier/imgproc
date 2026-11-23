@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageFormat};
 
+use crate::filters::Img;
+
 mod filters;
 
 const INPUT_DIR: &str = "input";
@@ -16,56 +18,77 @@ fn main() {
      * Mode 1 : fichier passé en argument → `cargo run -- ~/Images/image.png`
      * Mode 2 : sans argument → tout le contenu de `./input`
      */
-    match std::env::args().nth(1) {
-        Some(input) => {
-            if let Err(e) = process_file(&input) {
-                eprintln!("❌ Erreur sur '{input}' : {e}");
-                std::process::exit(1);
-            }
-        }
-        None => process_directory(INPUT_DIR),
-    }
-}
+    let args: Vec<String> = std::env::args().collect();
 
-fn process_directory(dir: &str) {
-    let entries = std::fs::read_dir(dir)
-        .unwrap_or_else(|e| {
-            eprintln!(
-                "❌ Impossible de lire le dossier '{dir}' : {e}\n\
-                 ℹ️ Créez un dossier 'input/' avec vos images, ou passez un fichier en argument :\n  \
-                 cargo run -- chemin/vers/image.png"
-            );
-            std::process::exit(1);
-        });
+    let filter = if filters::is_valid(FILTER) {
+        FILTER
+    } else {
+        "gray"
+    };
 
-    let mut files: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file())
-        .collect();
-    files.sort();
+    let path = args.get(1).map(String::as_str).unwrap_or(INPUT_DIR);
 
-    if files.is_empty() {
-        eprintln!("⚠️ Le dossier '{dir}' ne contient aucune image.");
+    let inputs = collect_inputs(path);
+    if inputs.is_empty() {
+        eprintln!("⚠️  Aucune image à traiter dans '{path}'.");
         std::process::exit(1);
     }
 
     println!(
-        "ℹ️ Traitement de {} fichier(s) depuis '{dir}/'…",
-        files.len()
+        "ℹ️  Filtre '{filter}' — {count} fichier(s) à traiter",
+        count = inputs.len()
     );
 
-    // Chaque fichier est traité indépendamment :
-    // une erreur ne bloque pas le lot
-    for path in &files {
-        let path_str = path.to_string_lossy();
-        if let Err(e) = process_file(&path_str) {
-            eprintln!("⚠️ Ignoré '{path_str}' : {e}");
+    let mut ok = 0;
+    for input in &inputs {
+        let input = input.to_string_lossy();
+        match process_file(&input, &filter) {
+            Ok(output) => {
+                println!("✅ {output}");
+                ok += 1;
+            }
+            Err(e) => eprintln!("⚠️  Ignoré '{input}' : {e}"),
+        }
+    }
+
+    let failed = inputs.len() - ok;
+    if failed > 0 {
+        eprintln!("⚠️  {failed} fichier(s) en échec sur {}.", inputs.len());
+        std::process::exit(2);
+    }
+    println!("✅ Lot terminé.");
+}
+
+fn collect_inputs(path: &str) -> Vec<PathBuf> {
+    let path = Path::new(path);
+    if path.is_file() {
+        // Si c'est un fichier, on le retourne
+        return vec![path.to_path_buf()];
+    }
+
+    match std::fs::read_dir(path) {
+        Ok(entries) => {
+            let mut files: Vec<PathBuf> = entries
+                .filter_map(|entry| entry.ok())
+                .map(|entry| entry.path())
+                .filter(|p| p.is_file())
+                .collect();
+
+            files.sort();
+
+            files
+        }
+        Err(e) => {
+            eprintln!(
+                "❌ Impossible de lire le dossier '{}' : {e}",
+                path.display()
+            );
+            std::process::exit(1);
         }
     }
 }
 
-fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn process_file(input: &str, filter: &str) -> Result<String, Box<dyn std::error::Error>> {
     let format =
         ImageFormat::from_path(input).map_err(|_| "extension de fichier inconnue".to_string())?;
 
@@ -74,16 +97,13 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
         return Err(format!("format de sortie non géré ({:?})", format).into());
     }
 
-    let mut img = image::open(input)?.to_rgba8();
+    let mut img: Img = image::open(input)?.to_rgba8();
 
-    let (width, height) = img.dimensions();
-    println!("{input} : {width} x {height} pixels…");
-
-    filters::apply(FILTER, &mut img);
+    filters::apply(filter, &mut img);
 
     std::fs::create_dir_all(OUTPUT_DIR)?;
 
-    let output = output_path(input);
+    let output = output_path(input, filter);
 
     if supports_alpha(format) {
         img.save(&output)?;
@@ -92,17 +112,16 @@ fn process_file(input: &str) -> Result<(), Box<dyn std::error::Error>> {
         DynamicImage::ImageRgba8(img).to_rgb8().save(&output)?;
     }
 
-    println!("✅ {output}");
-    Ok(())
+    Ok(output)
 }
 
-fn output_path(input: &str) -> String {
+fn output_path(input: &str, filter: &str) -> String {
     let path = Path::new(input);
 
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or_default().to_string_lossy();
 
-    format!("{OUTPUT_DIR}/{stem}_{FILTER}.{ext}")
+    format!("{OUTPUT_DIR}/{stem}_{filter}.{ext}")
 }
 
 fn supports_alpha(format: ImageFormat) -> bool {

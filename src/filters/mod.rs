@@ -13,3 +13,9 @@ pub fn apply(filter: &str, img: &mut Img) {
         _ => unreachable!("filtre dans main.rs"),
     }
 }
+
+pub const FILTERS: [&str; 2] = ["gray", "invert"];
+
+pub fn is_valid(filter: &str) -> bool {
+    FILTERS.contains(&filter)
+}
