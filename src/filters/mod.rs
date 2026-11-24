@@ -18,11 +18,15 @@ pub fn apply(filter: &str, img: &mut Img, opts: &FilterOptions) {
 }
 
 pub const FILTERS: [&str; 3] = ["gray", "invert", "sobel"];
-
 pub const DEFAULT_FILTER: &str = FILTERS[0];
+pub const THRESHOLD_FILTERS: [&str; 1] = ["sobel"];
 
 pub fn is_valid(filter: &str) -> bool {
     FILTERS.contains(&filter)
+}
+
+pub fn supports_threshold(filter: &str) -> bool {
+    THRESHOLD_FILTERS.contains(&filter)
 }
 
 /// Options des filtres

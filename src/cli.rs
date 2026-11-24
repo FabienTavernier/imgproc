@@ -13,13 +13,14 @@ pub fn print_usage() {
          cargo run -- [filtre] [chemin] [seuil]\n        \
          filtres : {list} (défaut : {default})\n        \
          chemin  : un fichier ou un dossier (défaut : ./input/)\n        \
-         seuil   : pour sobel uniquement, magnitude minimale d'un contour (défaut : 0)\n    \
+         seuil   : accepté uniquement par {threshold_filters} (défaut : 0)\n    \
          Exemples :\n        \
          cargo run -- invert input/suzette.jpg\n        \
          cargo run -- input/suzette.jpg (filtre {default} par défaut)\n        \
-         cargo run -- sobel input/suzette.jpg 50 (seuil de 50 pour sobel)",
+         cargo run -- sobel input/suzette.jpg 50 (magnitude de 50)",
         list = filters::FILTERS.join(" | "),
-        default = filters::DEFAULT_FILTER
+        default = filters::DEFAULT_FILTER,
+        threshold_filters = filters::THRESHOLD_FILTERS.join(", ")
     );
 }
 
@@ -39,11 +40,11 @@ pub fn parse_args(args: &[String]) -> Args {
         // filtre et chemin explicites avec ou sans option
         (Some(f), path, threshold) if filters::is_valid(f) => {
             let threshold = match (threshold, f) {
-                // si on a un seuil et le filtre est sobel, on gère threshold
-                (Some(t), "sobel") => parse_threshold(t),
+                // si on a un seuil et le bon filtre, on gère threshold
+                (Some(t), _) if filters::supports_threshold(f) => parse_threshold(t),
                 // si on a un seuil mais pas le bon filtre, erreur
                 (Some(_), _) => {
-                    eprintln!("❌ Le seuil ne s'applique qu'au filtre 'sobel'.");
+                    eprintln!("❌ Ce filtre n'accepte pas de seuil.");
                     print_usage();
                     std::process::exit(1);
                 }
