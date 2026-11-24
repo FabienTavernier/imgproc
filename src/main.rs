@@ -4,7 +4,15 @@ mod filters;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let args = cli::parse_args(&args);
+
+    let args = match cli::parse_args(&args) {
+        Ok(args) => args,
+        Err(e) => {
+            eprintln!("❌ {e}");
+            cli::print_usage();
+            std::process::exit(1);
+        }
+    };
 
     let inputs = match batch::collect_inputs(&args.path) {
         Ok(inputs) if !inputs.is_empty() => inputs,

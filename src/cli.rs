@@ -7,6 +7,7 @@ pub struct Args {
     pub(crate) path: String,
     pub(crate) threshold: f32,
 }
+
 pub fn print_usage() {
     eprintln!(
         "ℹ️  Utilisation :\n    \
@@ -24,61 +25,54 @@ pub fn print_usage() {
     );
 }
 
-pub fn parse_args(args: &[String]) -> Args {
+pub fn parse_args(args: &[String]) -> Result<Args, String> {
     match (
         args.get(1).map(String::as_str),
         args.get(2).map(String::as_str),
         args.get(3).map(String::as_str),
     ) {
         // `cargo run` : tout par défaut
-        (None, None, None) => Args {
+        (None, None, None) => Ok(Args {
             filter: filters::DEFAULT_FILTER.to_string(),
             path: INPUT_DIR.to_string(),
             threshold: 0.0,
-        },
-        // `cargo run -- gray input/suzette.jpg` :
+        }),
+
+        // `cargo run -- <filtre> [chemin] [seuil]` :
         // filtre et chemin explicites avec ou sans option
         (Some(f), path, threshold) if filters::is_valid(f) => {
             let threshold = match (threshold, f) {
                 // si on a un seuil et le bon filtre, on gère threshold
-                (Some(t), _) if filters::supports_threshold(f) => parse_threshold(t),
+                (Some(t), _) if filters::supports_threshold(f) => parse_threshold(t)?,
                 // si on a un seuil mais pas le bon filtre, erreur
                 (Some(_), _) => {
-                    eprintln!("❌ Ce filtre n'accepte pas de seuil.");
-                    print_usage();
-                    std::process::exit(1);
+                    return Err("Ce filtre n'accepte pas de seuil.".to_string());
                 }
                 // si pas de seuil, on le définit à 0
                 (None, _) => 0.0,
             };
 
-            Args {
+            Ok(Args {
                 filter: f.to_string(),
                 path: path.unwrap_or(INPUT_DIR).to_string(),
                 threshold,
-            }
+            })
         }
-        // `cargo run -- input/suzette.jpg` : pas de filtre, c'est un chemin
-        (Some(p), None, None) => Args {
+
+        // `cargo run -- <chemin>` : filtre par défaut
+        (Some(p), None, None) => Ok(Args {
             filter: filters::DEFAULT_FILTER.to_string(),
             path: p.to_string(),
             threshold: 0.0,
-        },
-        _ => {
-            eprintln!("❌ Arguments invalides.");
-            print_usage();
-            std::process::exit(1);
-        }
+        }),
+
+        _ => Err("Arguments invalides.".to_string()),
     }
 }
 
-fn parse_threshold(s: &str) -> f32 {
-    match s.parse::<f32>() {
-        Ok(t) if t >= 0.0 => t,
-        _ => {
-            eprintln!("❌ Seuil invalide : '{s}' (nombre ≥ 0 attendu)");
-            print_usage();
-            std::process::exit(1);
-        }
-    }
+fn parse_threshold(s: &str) -> Result<f32, String> {
+    s.parse::<f32>()
+        .ok()
+        .filter(|t| *t >= 0.0)
+        .ok_or_else(|| format!("Seuil invalide : '{s}' (nombre ≥ 0 attendu)"))
 }
