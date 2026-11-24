@@ -30,6 +30,7 @@ fn main() {
     let opts = filters::FilterOptions {
         threshold: args.threshold,
         block_size: args.block_size,
+        radius: args.radius,
     };
 
     let failed = batch::run_batch(&args.filter, &opts, &inputs);

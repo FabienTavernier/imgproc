@@ -8,15 +8,17 @@ pub struct Args {
     pub path: String,
     pub threshold: f32,
     pub block_size: u32,
+    pub radius: u32,
 }
 
 impl Args {
-    fn new(filter: String, path: &str, threshold: f32, block_size: u32) -> Self {
+    fn new(filter: String, path: &str, threshold: f32, block_size: u32, radius: u32) -> Self {
         Self {
             filter,
             path: path.to_string(),
             threshold,
             block_size,
+            radius,
         }
     }
 
@@ -26,6 +28,7 @@ impl Args {
             path,
             filters::DEFAULT_THRESHOLD,
             filters::DEFAULT_BLOCK_SIZE,
+            filters::DEFAULT_RADIUS,
         )
     }
 }
@@ -72,6 +75,7 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
                 match parse_param(f, v)? {
                     Param::Threshold(t) => args.threshold = t,
                     Param::BlockSize(b) => args.block_size = b,
+                    Param::Radius(r) => args.radius = r,
                 }
             }
 
@@ -95,6 +99,7 @@ fn parse_param(filter: &str, value: &str) -> Result<Param, String> {
     match kind {
         ParamKind::Threshold => parse_threshold(value).map(Param::Threshold),
         ParamKind::BlockSize => parse_u32(value, "taille de bloc").map(Param::BlockSize),
+        ParamKind::Radius => parse_u32(value, "rayon du flou").map(Param::Radius),
     }
 }
 
@@ -131,6 +136,7 @@ mod tests {
         assert_eq!(args.path, INPUT_DIR);
         assert_eq!(args.threshold, filters::DEFAULT_THRESHOLD);
         assert_eq!(args.block_size, filters::DEFAULT_BLOCK_SIZE);
+        assert_eq!(args.radius, filters::DEFAULT_RADIUS);
     }
 
     #[test]
@@ -154,6 +160,7 @@ mod tests {
         assert_eq!(args.threshold, 40.0);
         // les autres paramètres restent aux défauts
         assert_eq!(args.block_size, filters::DEFAULT_BLOCK_SIZE);
+        assert_eq!(args.radius, filters::DEFAULT_RADIUS);
     }
 
     #[test]
@@ -165,9 +172,19 @@ mod tests {
     }
 
     #[test]
+    fn filter_with_radius() {
+        let args = parse_args(&args_from(&["blur", "input/", "12"])).unwrap();
+        assert_eq!(args.filter, "blur");
+        assert_eq!(args.radius, 12);
+        assert_eq!(args.threshold, filters::DEFAULT_THRESHOLD);
+    }
+
+    #[test]
     fn param_on_wrong_filter_is_rejected() {
         // pixelate n'accepte pas un seuil de contour
         assert!(parse_args(&args_from(&["pixelate", "input/", "0.5"])).is_err());
+        // blur n'accepte pas un seuil de contour
+        assert!(parse_args(&args_from(&["blur", "input/", "0.5"])).is_err());
     }
 
     #[test]
@@ -175,6 +192,13 @@ mod tests {
         assert!(parse_args(&args_from(&["pixelate", "input/", "0"])).is_err());
         assert!(parse_args(&args_from(&["pixelate", "input/", "abc"])).is_err());
         assert!(parse_args(&args_from(&["pixelate", "input/", "2.5"])).is_err());
+    }
+
+    #[test]
+    fn radius_must_be_positive_integer() {
+        assert!(parse_args(&args_from(&["blur", "input/", "0"])).is_err());
+        assert!(parse_args(&args_from(&["blur", "input/", "abc"])).is_err());
+        assert!(parse_args(&args_from(&["blur", "input/", "2.5"])).is_err());
     }
 
     #[test]

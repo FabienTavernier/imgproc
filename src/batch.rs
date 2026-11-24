@@ -97,6 +97,7 @@ fn param_suffix(filter: &str, opts: &FilterOptions) -> String {
     match filters::param_kind(filter) {
         Some(ParamKind::Threshold) => fmt_f32(opts.threshold),
         Some(ParamKind::BlockSize) => opts.block_size.to_string(),
+        Some(ParamKind::Radius) => opts.radius.to_string(),
         None => String::new(),
     }
 }
@@ -226,10 +227,12 @@ mod tests {
         let opts = FilterOptions {
             threshold: 80.0,
             block_size: 16,
+            radius: 4,
         };
 
         assert_eq!(param_suffix("sobel", &opts), "80");
         assert_eq!(param_suffix("pixelate", &opts), "16");
+        assert_eq!(param_suffix("blur", &opts), "4");
         assert_eq!(param_suffix("gray", &opts), "");
         assert_eq!(param_suffix("invert", &opts), "");
     }

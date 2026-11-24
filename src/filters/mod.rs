@@ -1,8 +1,10 @@
+mod blur;
 mod gray;
 mod invert;
 mod pixelate;
 mod sobel;
 
+pub use blur::apply_blur;
 pub use gray::apply_grayscale;
 pub use invert::apply_invert;
 pub use pixelate::apply_pixelate;
@@ -12,7 +14,7 @@ pub use sobel::apply_sobel;
 pub type Img = image::ImageBuffer<image::Rgba<u8>, Vec<u8>>;
 
 /// Liste des filtres disponibles — sert à la validation ET à l'usage
-pub const FILTERS: [&str; 4] = ["gray", "invert", "sobel", "pixelate"];
+pub const FILTERS: [&str; 5] = ["gray", "invert", "sobel", "pixelate", "blur"];
 
 /// Filtre par défaut (premier de la liste)
 pub const DEFAULT_FILTER: &str = FILTERS[0];
@@ -20,6 +22,7 @@ pub const DEFAULT_FILTER: &str = FILTERS[0];
 /// Valeurs par défaut des paramètres de filtres
 pub const DEFAULT_THRESHOLD: f32 = 0.0;
 pub const DEFAULT_BLOCK_SIZE: u32 = 16;
+pub const DEFAULT_RADIUS: u32 = 20;
 
 /// Options communes aux filtres
 #[derive(Debug, Clone)]
@@ -28,6 +31,8 @@ pub struct FilterOptions {
     pub threshold: f32,
     /// Taille des blocs pour Pixelate (≥ 1)
     pub block_size: u32,
+    /// Rayon pour Blur (≥ 1)
+    pub radius: u32,
 }
 
 impl Default for FilterOptions {
@@ -35,6 +40,7 @@ impl Default for FilterOptions {
         Self {
             threshold: DEFAULT_THRESHOLD,
             block_size: DEFAULT_BLOCK_SIZE,
+            radius: DEFAULT_RADIUS,
         }
     }
 }
@@ -46,6 +52,8 @@ pub enum ParamKind {
     Threshold,
     /// Taille de bloc en pixels – pixelate
     BlockSize,
+    /// Rayon du flou – blur
+    Radius,
 }
 
 /// La valeur d'un paramètre de filtre, telle que saisie par l'utilisateur
@@ -55,6 +63,8 @@ pub enum Param {
     Threshold(f32),
     /// Taille de bloc en pixels — pixelate
     BlockSize(u32),
+    /// Rayon du flou – blur
+    Radius(u32),
 }
 
 /// Quel genre de paramètre ce filtre attend-il ?
@@ -62,6 +72,7 @@ pub fn param_kind(filter: &str) -> Option<ParamKind> {
     match filter {
         "sobel" => Some(ParamKind::Threshold),
         "pixelate" => Some(ParamKind::BlockSize),
+        "blur" => Some(ParamKind::Radius),
         _ => None,
     }
 }
@@ -78,6 +89,7 @@ pub fn apply(filter: &str, img: &mut Img, opts: &FilterOptions) {
         "invert" => apply_invert(img),
         "sobel" => apply_sobel(img, opts.threshold),
         "pixelate" => apply_pixelate(img, opts.block_size),
+        "blur" => apply_blur(img, opts.radius),
         _ => unreachable!("filtre validé en amont"),
     }
 }
