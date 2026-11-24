@@ -2,6 +2,7 @@ use crate::filters;
 
 const INPUT_DIR: &str = "input";
 
+#[derive(Debug)]
 pub struct Args {
     pub(crate) filter: String,
     pub(crate) path: String,
@@ -75,4 +76,67 @@ fn parse_threshold(s: &str) -> Result<f32, String> {
         .ok()
         .filter(|t| *t >= 0.0)
         .ok_or_else(|| format!("Seuil invalide : '{s}' (nombre ≥ 0 attendu)"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args_from(list: &[&str]) -> Vec<String> {
+        std::iter::once("imgproc".to_string()) // argv[0], comme en vrai
+            .chain(list.iter().map(|s| s.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn no_args_gives_defaults() {
+        let args = parse_args(&args_from(&[])).unwrap();
+        assert_eq!(args.filter, filters::DEFAULT_FILTER);
+        assert_eq!(args.path, INPUT_DIR);
+        assert_eq!(args.threshold, 0.0);
+    }
+
+    #[test]
+    fn filter_only_uses_default_path() {
+        let args = parse_args(&args_from(&["invert"])).unwrap();
+        assert_eq!(args.filter, "invert");
+        assert_eq!(args.path, INPUT_DIR);
+    }
+
+    #[test]
+    fn path_only_uses_default_filter() {
+        let args = parse_args(&args_from(&["input/suzette.jpg"])).unwrap();
+        assert_eq!(args.filter, filters::DEFAULT_FILTER);
+        assert_eq!(args.path, "input/suzette.jpg");
+    }
+
+    #[test]
+    fn filter_with_path_and_threshold() {
+        let args = parse_args(&args_from(&["sobel", "input/", "40"])).unwrap();
+        assert_eq!(args.filter, "sobel");
+        assert_eq!(args.threshold, 40.0);
+    }
+
+    #[test]
+    fn unknown_filter_is_rejected() {
+        let err = parse_args(&args_from(&["unknown", "input/"])).unwrap_err();
+        assert!(err.contains("invalides"));
+    }
+
+    #[test]
+    fn threshold_on_simple_filter_is_rejected() {
+        let err = parse_args(&args_from(&["gray", "input/", "40"])).unwrap_err();
+        assert!(err.contains("seuil"));
+    }
+
+    #[test]
+    fn negative_or_non_numeric_threshold_is_rejected() {
+        assert!(parse_args(&args_from(&["sobel", "input/", "-5"])).is_err());
+        assert!(parse_args(&args_from(&["sobel", "input/", "abc"])).is_err());
+    }
+
+    #[test]
+    fn too_many_args_is_rejected() {
+        assert!(parse_args(&args_from(&["gray", "input/", "1", "2"])).is_err());
+    }
 }

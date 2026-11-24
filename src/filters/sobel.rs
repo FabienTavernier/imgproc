@@ -60,3 +60,51 @@ pub fn apply_sobel(img: &mut Img, threshold: f32) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::filters::Img;
+    use image::Rgba;
+
+    fn create_img(width: u32, height: u32, value: [u8; 4]) -> Img {
+        let mut img = Img::new(width, height);
+        for p in img.pixels_mut() {
+            *p = Rgba(value);
+        }
+        img
+    }
+
+    #[test]
+    fn uniform_image_gives_black() {
+        let mut img = create_img(10, 10, [128, 128, 128, 255]);
+        apply_sobel(&mut img, 0.0);
+
+        for p in img.pixels() {
+            assert_eq!(p[0], 0, "gradient nul attendu sur image uniforme");
+            assert_eq!(p[3], 255, "alpha préservé");
+        }
+    }
+
+    #[test]
+    fn half_split_gives_max_gradient_on_boundary() {
+        let mut img = Img::new(10, 10);
+        for (x, _, p) in img.enumerate_pixels_mut() {
+            *p = if x < 5 {
+                Rgba([0, 0, 0, 255])
+            } else {
+                Rgba([255, 255, 255, 255])
+            };
+        }
+        apply_sobel(&mut img, 0.0);
+
+        // au bord de la frontière (x = 4 et x = 5, ligne intérieure y = 5),
+        // la magnitude est maximale
+        for x in [4, 5] {
+            let p = img.get_pixel(x, 5);
+            assert_eq!(p[0], 255, "contour max attendu en ({x}, 5)");
+        }
+        // et loin de la frontière, rien
+        assert_eq!(img.get_pixel(1, 1)[0], 0);
+    }
+}

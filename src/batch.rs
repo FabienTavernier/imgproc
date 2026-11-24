@@ -113,3 +113,54 @@ fn output_mode(format: ImageFormat) -> Option<OutputMode> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::ImageFormat;
+
+    #[test]
+    fn output_path_combines_stem_filter_and_ext() {
+        let path = Path::new("input/suzette.jpg");
+        assert_eq!(output_path(path, "sobel"), "output/suzette_sobel.jpg");
+    }
+
+    #[test]
+    fn output_path_preserves_extension_case() {
+        let path = Path::new("input/photo.JPG");
+        assert_eq!(output_path(path, "gray"), "output/photo_gray.JPG");
+    }
+
+    #[test]
+    fn output_path_without_extension() {
+        let path = Path::new("input/no-extension");
+        assert_eq!(output_path(path, "invert"), "output/no-extension_invert.");
+    }
+
+    #[test]
+    fn output_path_handles_deep_paths() {
+        let path = Path::new("/voyage/en/Italie.png");
+        assert_eq!(output_path(path, "gray"), "output/Italie_gray.png");
+    }
+
+    #[test]
+    fn output_mode_table() {
+        assert!(matches!(
+            output_mode(ImageFormat::Png),
+            Some(OutputMode::Rgba)
+        ));
+        assert!(matches!(
+            output_mode(ImageFormat::WebP),
+            Some(OutputMode::Rgba)
+        ));
+        assert!(matches!(
+            output_mode(ImageFormat::Tga),
+            Some(OutputMode::Rgba)
+        ));
+        assert!(matches!(
+            output_mode(ImageFormat::Jpeg),
+            Some(OutputMode::Rgb)
+        ));
+        assert!(output_mode(ImageFormat::Gif).is_none());
+    }
+}
