@@ -1,5 +1,7 @@
 use image::Rgba;
 
+use crate::filters::luminance;
+
 use super::Img;
 
 pub fn apply_sobel(img: &mut Img, threshold: f32) {
@@ -15,7 +17,7 @@ pub fn apply_sobel(img: &mut Img, threshold: f32) {
     let mut lum = vec![0.0_f32; (width * height) as usize];
     for y in 0..height {
         for x in 0..width {
-            lum[(y * width + x) as usize] = get_luminance(source.get_pixel(x, y));
+            lum[(y * width + x) as usize] = luminance(source.get_pixel(x, y));
         }
     }
 
@@ -57,12 +59,4 @@ pub fn apply_sobel(img: &mut Img, threshold: f32) {
             img.put_pixel(x, y, Rgba([value, value, value, alpha]));
         }
     }
-}
-
-fn get_luminance(pixel: &Rgba<u8>) -> f32 {
-    let r = pixel[0] as f32;
-    let g = pixel[1] as f32;
-    let b = pixel[2] as f32;
-
-    0.2126 * r + 0.7152 * g + 0.0722 * b
 }
