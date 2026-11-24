@@ -1,4 +1,7 @@
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::Instant,
+};
 
 use image::{DynamicImage, ImageFormat};
 
@@ -46,8 +49,12 @@ pub fn run_batch(filter: &str, opts: &FilterOptions, inputs: &[PathBuf]) -> usiz
 
     for input in inputs {
         match process_file(input, filter, opts) {
-            Ok(output) => {
-                println!("    ✅ {output}");
+            Ok((output, filter_time, total_time)) => {
+                println!(
+                    "    ✅ {output} — filtre {:.1} ms, pipeline {:.1} ms",
+                    filter_time.as_secs_f64() * 1000.0,
+                    total_time.as_secs_f64() * 1000.0,
+                );
                 ok += 1;
             }
             Err(e) => eprintln!("    ⚠️  Ignoré '{}' : {e}", input.display()),
@@ -68,17 +75,25 @@ fn process_file(
     input: &Path,
     filter: &str,
     opts: &FilterOptions,
-) -> Result<String, Box<dyn std::error::Error>> {
+) -> Result<(String, std::time::Duration, std::time::Duration), Box<dyn std::error::Error>> {
+    // Chrono pour le traitement
+    let pipeline_start = Instant::now();
+
     let format =
         ImageFormat::from_path(input).map_err(|_| "extension de fichier inconnue".to_string())?;
 
-    // On vérifie que le format est géré avant de bosser
+    // Une seule décision, tôt : géré ou pas, et comment encoder
     let mode =
         output_mode(format).ok_or_else(|| format!("format de sortie non géré ({:?})", format))?;
 
     let mut img: Img = image::open(input)?.to_rgba8();
 
+    // Chrono dédié au filtre seul
+    let filter_start = Instant::now();
     filters::apply(filter, &mut img, opts);
+    let filter_duration = filter_start.elapsed();
+
+    std::fs::create_dir_all(OUTPUT_DIR)?;
 
     let param_suffix = param_suffix(filter, opts);
     let output = output_path(input, filter, Some(&param_suffix));
@@ -88,7 +103,7 @@ fn process_file(
         OutputMode::Rgb => DynamicImage::ImageRgba8(img).to_rgb8().save(&output)?,
     }
 
-    Ok(output)
+    Ok((output, filter_duration, pipeline_start.elapsed()))
 }
 
 /// Suffixe du paramètre du filtre, formaté pour un nom de fichier
