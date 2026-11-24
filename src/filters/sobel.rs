@@ -2,7 +2,7 @@ use image::Rgba;
 
 use super::Img;
 
-pub fn apply_sobel(img: &mut Img) {
+pub fn apply_sobel(img: &mut Img, threshold: f32) {
     let (width, height) = img.dimensions();
 
     let max_x = width - 1;
@@ -48,8 +48,12 @@ pub fn apply_sobel(img: &mut Img) {
             let gy = -tl - 2.0 * tm - tr + bl + 2.0 * bm + br;
             let mag = (gx * gx + gy * gy).sqrt();
 
-            let value = mag.min(255.0).round() as u8;
-            // let value = if mag > 20.0 { 255 } else { 0 }; // THRESHOLD = 20.0
+            let value = if threshold > 0.0 && mag < threshold {
+                0
+            } else {
+                mag.min(255.0).round() as u8
+            };
+
             img.put_pixel(x, y, Rgba([value, value, value, alpha]));
         }
     }

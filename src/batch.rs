@@ -2,15 +2,15 @@ use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageFormat};
 
-use crate::filters::{self, Img};
+use crate::filters::{self, FilterOptions, Img};
 
 const OUTPUT_DIR: &str = "output";
 
-pub fn collect_inputs(path: &str) -> Vec<PathBuf> {
+pub fn collect_inputs(path: &str) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     let path = Path::new(path);
     if path.is_file() {
         // Si c'est un fichier, on le retourne
-        return vec![path.to_path_buf()];
+        return Ok(vec![path.to_path_buf()]);
     }
 
     match std::fs::read_dir(path) {
@@ -23,19 +23,13 @@ pub fn collect_inputs(path: &str) -> Vec<PathBuf> {
 
             files.sort();
 
-            files
+            Ok(files)
         }
-        Err(e) => {
-            eprintln!(
-                "❌ Impossible de lire le dossier '{}' : {e}",
-                path.display()
-            );
-            std::process::exit(1);
-        }
+        Err(e) => Err(format!("impossible de lire le dossier '{}' : {e}", path.display()).into()),
     }
 }
 
-pub fn run_batch(filter: &str, inputs: &[PathBuf]) -> usize {
+pub fn run_batch(filter: &str, opts: &FilterOptions, inputs: &[PathBuf]) -> usize {
     println!(
         "ℹ️  Filtre '{filter}' — {count} fichier(s) à traiter",
         count = inputs.len()
@@ -44,7 +38,7 @@ pub fn run_batch(filter: &str, inputs: &[PathBuf]) -> usize {
     let mut ok = 0;
 
     for input in inputs {
-        match process_file(input, filter) {
+        match process_file(input, filter, opts) {
             Ok(output) => {
                 println!("    ✅ {output}");
                 ok += 1;
@@ -56,7 +50,11 @@ pub fn run_batch(filter: &str, inputs: &[PathBuf]) -> usize {
     inputs.len() - ok
 }
 
-fn process_file(input: &Path, filter: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn process_file(
+    input: &Path,
+    filter: &str,
+    opts: &FilterOptions,
+) -> Result<String, Box<dyn std::error::Error>> {
     let format =
         ImageFormat::from_path(input).map_err(|_| "extension de fichier inconnue".to_string())?;
 
@@ -67,7 +65,7 @@ fn process_file(input: &Path, filter: &str) -> Result<String, Box<dyn std::error
 
     let mut img: Img = image::open(input)?.to_rgba8();
 
-    filters::apply(filter, &mut img);
+    filters::apply(filter, &mut img, opts);
 
     std::fs::create_dir_all(OUTPUT_DIR)?;
 
