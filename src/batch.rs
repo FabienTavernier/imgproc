@@ -37,6 +37,11 @@ pub fn run_batch(filter: &str, opts: &FilterOptions, inputs: &[PathBuf]) -> usiz
         count = inputs.len()
     );
 
+    if let Err(e) = std::fs::create_dir_all(OUTPUT_DIR) {
+        eprintln!("❌ Impossible de créer le dossier '{OUTPUT_DIR}' : {e}");
+        return inputs.len(); // tout le lot échoue
+    }
+
     let mut ok = 0;
 
     for input in inputs {
@@ -74,8 +79,6 @@ fn process_file(
     let mut img: Img = image::open(input)?.to_rgba8();
 
     filters::apply(filter, &mut img, opts);
-
-    std::fs::create_dir_all(OUTPUT_DIR)?;
 
     let output = output_path(input, filter);
 
