@@ -5,6 +5,7 @@ use image::{DynamicImage, ImageFormat};
 use crate::filters::{self, FilterOptions, Img};
 
 const OUTPUT_DIR: &str = "output";
+const SUPPORTED_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "tga"];
 
 pub fn collect_inputs(path: &str) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     let path = Path::new(path);
@@ -19,6 +20,7 @@ pub fn collect_inputs(path: &str) -> Result<Vec<PathBuf>, Box<dyn std::error::Er
                 .filter_map(|entry| entry.ok())
                 .map(|entry| entry.path())
                 .filter(|p| p.is_file())
+                .filter(|p| has_supported_extension(p))
                 .collect();
 
             files.sort();
@@ -48,6 +50,13 @@ pub fn run_batch(filter: &str, opts: &FilterOptions, inputs: &[PathBuf]) -> usiz
     }
 
     inputs.len() - ok
+}
+
+fn has_supported_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| SUPPORTED_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
 }
 
 fn process_file(
