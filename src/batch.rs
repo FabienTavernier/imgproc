@@ -59,9 +59,8 @@ fn process_file(
         ImageFormat::from_path(input).map_err(|_| "extension de fichier inconnue".to_string())?;
 
     // On vérifie que le format est géré avant de bosser
-    if !supports_alpha(format) && format != ImageFormat::Jpeg {
-        return Err(format!("format de sortie non géré ({:?})", format).into());
-    }
+    let mode =
+        output_mode(format).ok_or_else(|| format!("format de sortie non géré ({:?})", format))?;
 
     let mut img: Img = image::open(input)?.to_rgba8();
 
@@ -71,11 +70,9 @@ fn process_file(
 
     let output = output_path(input, filter);
 
-    if supports_alpha(format) {
-        img.save(&output)?;
-    } else {
-        // Pour les formats ne supportant pas la transparence → on re-convertit en RGB
-        DynamicImage::ImageRgba8(img).to_rgb8().save(&output)?;
+    match mode {
+        OutputMode::Rgba => img.save(&output)?,
+        OutputMode::Rgb => DynamicImage::ImageRgba8(img).to_rgb8().save(&output)?,
     }
 
     Ok(output)
@@ -88,9 +85,19 @@ fn output_path(path: &Path, filter: &str) -> String {
     format!("{OUTPUT_DIR}/{stem}_{filter}.{ext}")
 }
 
-fn supports_alpha(format: ImageFormat) -> bool {
-    matches!(
-        format,
-        ImageFormat::Png | ImageFormat::WebP | ImageFormat::Tga
-    )
+// Encodage selon format de destination
+enum OutputMode {
+    // Le format supporte la transparence → encoder tel quel
+    Rgba,
+    // Le format ignore l'alpha → reconvertir en RGB avant encodage
+    Rgb,
+}
+
+// Formats de sortie gérés, et comment les encoder
+fn output_mode(format: ImageFormat) -> Option<OutputMode> {
+    match format {
+        ImageFormat::Png | ImageFormat::WebP | ImageFormat::Tga => Some(OutputMode::Rgba),
+        ImageFormat::Jpeg => Some(OutputMode::Rgb),
+        _ => None,
+    }
 }
