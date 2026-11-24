@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageFormat};
 
-use crate::filters::{self, FilterOptions, Img};
+use crate::filters::{self, FilterOptions, Img, ParamKind};
 
 const OUTPUT_DIR: &str = "output";
 const SUPPORTED_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "tga"];
@@ -80,7 +80,8 @@ fn process_file(
 
     filters::apply(filter, &mut img, opts);
 
-    let output = output_path(input, filter);
+    let param_suffix = param_suffix(filter, opts);
+    let output = output_path(input, filter, Some(&param_suffix));
 
     match mode {
         OutputMode::Rgba => img.save(&output)?,
@@ -90,11 +91,32 @@ fn process_file(
     Ok(output)
 }
 
-fn output_path(path: &Path, filter: &str) -> String {
+/// Suffixe du paramètre du filtre, formaté pour un nom de fichier
+/// ("" si le filtre n'accepte pas de paramètre)
+fn param_suffix(filter: &str, opts: &FilterOptions) -> String {
+    match filters::param_kind(filter) {
+        Some(ParamKind::Threshold) => fmt_f32(opts.threshold),
+        Some(ParamKind::BlockSize) => opts.block_size.to_string(),
+        None => String::new(),
+    }
+}
+
+/// Formate un f32 sans zéros ni point superflus : 40.0 → "40", 40.5 → "40.5"
+fn fmt_f32(v: f32) -> String {
+    format!("{v:.3}")
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_string()
+}
+
+fn output_path(path: &Path, filter: &str, param: Option<&str>) -> String {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ext = path.extension().unwrap_or_default().to_string_lossy();
 
-    format!("{OUTPUT_DIR}/{stem}_{filter}.{ext}")
+    match param {
+        Some(p) if !p.is_empty() => format!("{OUTPUT_DIR}/{stem}_{filter}_{p}.{ext}"),
+        _ => format!("{OUTPUT_DIR}/{stem}_{filter}.{ext}"),
+    }
 }
 
 // Encodage selon format de destination
@@ -119,29 +141,100 @@ mod tests {
     use super::*;
     use image::ImageFormat;
 
+    // ---- output_path : fabrication du nom de sortie ----
+
     #[test]
     fn output_path_combines_stem_filter_and_ext() {
         let path = Path::new("input/suzette.jpg");
-        assert_eq!(output_path(path, "sobel"), "output/suzette_sobel.jpg");
+        assert_eq!(
+            output_path(path, "sobel", Some("")),
+            "output/suzette_sobel.jpg"
+        );
+    }
+
+    #[test]
+    fn output_path_with_param() {
+        let path = Path::new("input/suzette.jpg");
+        assert_eq!(
+            output_path(path, "sobel", Some("40")),
+            "output/suzette_sobel_40.jpg"
+        );
+    }
+
+    #[test]
+    fn output_path_with_decimal_param() {
+        let path = Path::new("input/suzette.jpg");
+        assert_eq!(
+            output_path(path, "sobel", Some("40.5")),
+            "output/suzette_sobel_40.5.jpg"
+        );
     }
 
     #[test]
     fn output_path_preserves_extension_case() {
         let path = Path::new("input/photo.JPG");
-        assert_eq!(output_path(path, "gray"), "output/photo_gray.JPG");
+        assert_eq!(output_path(path, "gray", Some("")), "output/photo_gray.JPG");
+        assert_eq!(
+            output_path(path, "sobel", Some("40")),
+            "output/photo_sobel_40.JPG"
+        );
     }
 
     #[test]
     fn output_path_without_extension() {
+        // Bug documenté : le point orphelin d'un document sans extension
         let path = Path::new("input/no-extension");
-        assert_eq!(output_path(path, "invert"), "output/no-extension_invert.");
+        assert_eq!(
+            output_path(path, "invert", Some("")),
+            "output/no-extension_invert."
+        );
+        assert_eq!(
+            output_path(path, "invert", Some("7")),
+            "output/no-extension_invert_7."
+        );
     }
 
     #[test]
     fn output_path_handles_deep_paths() {
         let path = Path::new("/voyage/en/Italie.png");
-        assert_eq!(output_path(path, "gray"), "output/Italie_gray.png");
+        assert_eq!(
+            output_path(path, "gray", Some("")),
+            "output/Italie_gray.png"
+        );
+        assert_eq!(
+            output_path(path, "pixelate", Some("16")),
+            "output/Italie_pixelate_16.png"
+        );
     }
+
+    // ---- fmt_f32 : formatage du seuil pour nom de fichier ----
+
+    #[test]
+    fn fmt_f32_trims_useless_zeros() {
+        assert_eq!(fmt_f32(0.0), "0");
+        assert_eq!(fmt_f32(40.0), "40");
+        assert_eq!(fmt_f32(40.5), "40.5");
+        assert_eq!(fmt_f32(0.25), "0.25");
+        assert_eq!(fmt_f32(100.0), "100");
+        assert_eq!(fmt_f32(33.333), "33.333");
+    }
+
+    // ---- param_suffix : quel suffixe pour quel filtre ----
+
+    #[test]
+    fn param_suffix_matches_filter_kind() {
+        let opts = FilterOptions {
+            threshold: 80.0,
+            block_size: 16,
+        };
+
+        assert_eq!(param_suffix("sobel", &opts), "80");
+        assert_eq!(param_suffix("pixelate", &opts), "16");
+        assert_eq!(param_suffix("gray", &opts), "");
+        assert_eq!(param_suffix("invert", &opts), "");
+    }
+
+    // ---- output_mode : quelle stratégie d'encodage ----
 
     #[test]
     fn output_mode_table() {
@@ -162,5 +255,6 @@ mod tests {
             Some(OutputMode::Rgb)
         ));
         assert!(output_mode(ImageFormat::Gif).is_none());
+        assert!(output_mode(ImageFormat::Bmp).is_none());
     }
 }
