@@ -7,8 +7,8 @@ fn main() {
 
     let args = match cli::parse_args(&args) {
         Ok(args) => args,
-        Err(e) => {
-            eprintln!("❌ {e}");
+        Err(msg) => {
+            eprintln!("❌ {msg}");
             cli::print_usage();
             std::process::exit(1);
         }
@@ -29,6 +29,7 @@ fn main() {
 
     let opts = filters::FilterOptions {
         threshold: args.threshold,
+        block_size: args.block_size,
     };
 
     let failed = batch::run_batch(&args.filter, &opts, &inputs);
