@@ -1,7 +1,3 @@
-[package]
-name = "imgproc"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-image = "0.25.10"
+[workspace]
+members = ["core"]
+resolver = "2"
