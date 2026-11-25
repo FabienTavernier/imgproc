@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filtres d'image en Rust → WebAssembly</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    :root {
+      --accent: #FB0;
+      --bg: #18191B;
+      --surface: #222428;
+      --border: #30353B;
+      --text: #B6B8BC;
+      --highlight: #F5F5F2;
+      --ok: #00FF23;
+      --err: #FF0041;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--highlight);
+      line-height: 1.6;
+      padding: 3rem 1.5rem;
+      max-width: 56rem;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      margin: 2.5rem 0 0.75rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    p.sub {
+      color: var(--text);
+      margin-top: 0.5rem;
+      max-width: 44rem;
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 0.15rem 0.8rem;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    code,
+    pre {
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-top: 0.75rem;
+    }
+
+    pre.cmd {
+      background: #0d0c12;
+      border-radius: 8px;
+      padding: 0.9rem 1.2rem;
+      overflow-x: auto;
+      margin: 0.5rem 0 0;
+    }
+
+    pre.cmd .prompt {
+      color: var(--text);
+      user-select: none;
+    }
+
+    ol {
+      padding-left: 1.4rem;
+      color: var(--text);
+    }
+
+    ol li {
+      margin: 0.35rem 0;
+    }
+
+    .tests {
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .test {
+      display: flex;
+      gap: 0.8rem;
+      align-items: baseline;
+      background: var(--surface);
+      border-left: 3px solid var(--text);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+    }
+
+    .test.pass {
+      border-left-color: var(--ok);
+    }
+
+    .test.fail {
+      border-left-color: var(--err);
+    }
+
+    .test b {
+      font-weight: 600;
+    }
+
+    .test code {
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    footer {
+      margin-top: 3rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>img<span>proc</span></h1>
+    <p class="sub">
+      Processeur de filtres d'image écrit en <strong>Rust</strong>, compilé en
+      <strong>WebAssembly</strong> et exécuté dans le navigateur.
+      Le cœur (grayscale, invert, sobel, pixelate, blur) vit dans une bibliothèque pure
+      (<code>imgproc-core</code>) ; une fine frontière <code>wasm-bindgen</code>
+      (<code>imgproc-wasm</code>, 3,1&nbsp;Ko) expose les pixels RGBA au JavaScript.
+    </p>
+    <div class="badges">
+      <span class="badge">Rust · edition 2024</span>
+      <span class="badge">workspace core + wasm</span>
+      <span class="badge">wasm-pack</span>
+      <span class="badge">filtres : gray · invert · sobel · pixelate · blur</span>
+      <span class="badge">bundle : 3,1 Kio</span>
+    </div>
+  </header>
+
+  <main>
+    <h2>Lancer la page</h2>
+    <div class="card">
+      <ol>
+        <li>Compiler le module WebAssembly (une fois, puis après chaque modif du Rust) :</li>
+      </ol>
+      <pre class="cmd"><span class="prompt">❯</span> wasm-pack build wasm --target web --out-dir ../pkg</pre>
+      <ol start="2">
+        <li>Servir le dossier avec un petit serveur HTTP (les modules ES ne marchent pas en <code>file://</code>) :</li>
+      </ol>
+      <pre class="cmd"><span class="prompt">❯</span> python -m http.server 8000</pre>
+      <ol start="3">
+        <li>Ouvrir <code>http://localhost:8000</code> — les tests ci-dessous se lancent tout seuls.</li>
+      </ol>
+    </div>
+
+    <h2>Tests de la frontière</h2>
+    <div class="tests">
+      <div class="test" id="test-1"><b>invert</b> <code>en cours…</code></div>
+      <div class="test" id="test-2"><b>erreur · buffer trop court</b> <code>en cours…</code></div>
+      <div class="test" id="test-3"><b>erreur · filtre inconnu</b> <code>en cours…</code></div>
+      <div class="test" id="test-4"><b>sobel (seuil 40)</b> <code>en cours…</code></div>
+    </div>
+  </main>
+
+  <footer>
+    <p>2026 – Made with ❤️ by Fabien Tavernier</p>
+  </footer>
+
+  <script type="module">
+    // Compare un tableau d'octets avec les valeurs attendues, élément par élément
+    // (longueur vérifiée aussi — un tableau plus long ne passe pas inaperçu)
+    function bytes_equal(actual, expected) {
+      const a = Array.from(actual);
+      return a.length === expected.length && a.every((v, i) => v === expected[i]);
+    }
+
+    function report(id, ok, detail) {
+      const el = document.getElementById(id);
+      el.classList.add(ok ? "pass" : "fail");
+      el.querySelector("code").textContent = detail;
+    }
+
+    // Charge le module : import du MODULE
+    let apply_filter;
+
+    try {
+      const mod = await import("./pkg/imgproc_wasm.js");
+      await mod.default();
+
+      apply_filter = mod.apply_filter;
+
+      if (typeof apply_filter !== "function") {
+        throw new Error("export 'apply_filter' absent du module");
+      }
+    } catch (e) {
+      for (const id of ["test-1", "test-2", "test-3", "test-4"]) {
+        report(id, false, "module wasm non chargé — " + e);
+      }
+
+      throw e;
+    }
+
+    // Red opaque 2×1, réutilisé par plusieurs tests
+    const RED_2PX = new Uint8Array([255, 0, 0, 255, 255, 0, 0, 255]);
+
+    // Test 1 — invert : rouge → cyan (complément à 255 sur RGB, alpha préservé)
+    try {
+      const out = apply_filter("invert", RED_2PX, 2, 1, 0);
+      const ok = bytes_equal(out.slice(0, 4), [0, 255, 255, 255]);
+      report("test-1", ok, `Uint8Array [${out.join(", ")}]`);
+    } catch (e) {
+      report("test-1", false, String(e));
+    }
+
+    // Test 2 — buffer de mauvaise taille : message explicite, pas de panic
+    // (le message est vérifié : une erreur quelconque ne doit PAS faire passer le test)
+    try {
+      apply_filter("invert", new Uint8Array([1, 2, 3]), 2, 1, 0);
+      report("test-2", false, "aucune erreur levée (inattendu)");
+    } catch (e) {
+      const msg = String(e);
+      report("test-2", msg.includes("octets"), msg);
+    }
+
+    // Test 3 — filtre inconnu : rejet par le catalogue du core
+    try {
+      apply_filter("zoom", RED_2PX, 2, 1, 0);
+      report("test-3", false, "aucune erreur levée (inattendu)");
+    } catch (e) {
+      const msg = String(e);
+      report("test-3", msg.includes("filtre inconnu"), msg);
+    }
+
+    // Test 4 — sobel : deux pixels identiques → gradient nul → noir, alpha préservé
+    try {
+      const out = apply_filter("sobel", RED_2PX, 2, 1, 40);
+      const ok = bytes_equal(out, [0, 0, 0, 255, 0, 0, 0, 255]);
+      report("test-4", ok, `Uint8Array [${out.join(", ")}]`);
+    } catch (e) { report("test-4", false, String(e)); }
+  </script>
+</body>
+
+</html>

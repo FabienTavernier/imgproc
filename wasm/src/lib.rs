@@ -62,6 +62,7 @@ fn opts_from_param(filter: &str, param: f64) -> Result<FilterOptions, String> {
 /// `filter` : "gray" | "invert" | "sobel" | "pixelate" | "blur"
 /// `data`   : pixels RGBA, 4 octets par pixel, ordre ligne par ligne
 /// `param`  : le paramètre du filtre (seuil / bloc / rayon) — 0 si sans objet
+#[wasm_bindgen] // permet d'être accessible côté JS
 pub fn apply_filter(
     filter: &str,
     data: &[u8],
