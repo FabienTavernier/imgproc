@@ -106,6 +106,143 @@
       margin: 0.35rem 0;
     }
 
+    canvas {
+      width: 100%;
+      height: 400px;
+      object-fit: contain;
+      background: var(--surface);
+      border-radius: 12px;
+      margin-top: 0.6rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .controls button {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 1rem;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--highlight);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .controls button:hover {
+      border-color: var(--accent);
+    }
+
+    .controls button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--surface);
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      color: var(--text);
+    }
+
+    .range-field {
+      display: grid;
+      gap: 8px;
+      width: 360px;
+      max-width: 100%;
+    }
+
+    .range-head {
+      align-items: flex-end;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .range-head output {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .range {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      height: 16px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .range:disabled {
+      opacity: 0.4;
+    }
+
+    .range::-webkit-slider-runnable-track {
+      box-sizing: border-box;
+      height: 6px;
+      background: linear-gradient(to right,
+          var(--accent) calc(8px + (100% - 16px) * var(--range-progress, 0)),
+          var(--text) 0);
+      border: 0;
+      border-radius: 10px;
+    }
+
+    .range::-moz-range-track {
+      box-sizing: border-box;
+      height: 6px;
+      background: var(--text);
+      border: 0;
+      border-radius: 10px;
+    }
+
+    .range::-moz-range-progress {
+      height: 6px;
+      background: var(--accent);
+      border-radius: 10px;
+    }
+
+    .range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      box-sizing: border-box;
+      width: 16px;
+      height: 16px;
+      margin-top: -5px;
+      background: var(--accent);
+      border: 0;
+      border-radius: 50%;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .range:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .range::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 16px;
+      height: 16px;
+      background: var(--accent);
+      border: 0;
+      border-radius: 50%;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .range:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.45);
+    }
+
     .tests {
       display: grid;
       gap: 0.6rem;
@@ -168,28 +305,56 @@
   </header>
 
   <main>
-    <h2>Lancer la page</h2>
-    <div class="card">
-      <ol>
-        <li>Compiler le module WebAssembly (une fois, puis après chaque modif du Rust) :</li>
-      </ol>
-      <pre class="cmd"><span class="prompt">❯</span> wasm-pack build wasm --target web --out-dir ../pkg</pre>
-      <ol start="2">
-        <li>Servir le dossier avec un petit serveur HTTP (les modules ES ne marchent pas en <code>file://</code>) :</li>
-      </ol>
-      <pre class="cmd"><span class="prompt">❯</span> python -m http.server 8000</pre>
-      <ol start="3">
-        <li>Ouvrir <code>http://localhost:8000</code> — les tests ci-dessous se lancent tout seuls.</li>
-      </ol>
-    </div>
+    <section>
+      <h2>Lancer la page</h2>
+      <div class="card">
+        <ol>
+          <li>Compiler le module WebAssembly (une fois, puis après chaque modif du Rust) :</li>
+        </ol>
+        <pre class="cmd"><span class="prompt">❯</span> wasm-pack build wasm --target web --out-dir ../pkg</pre>
+        <ol start="2">
+          <li>Servir le dossier avec un petit serveur HTTP (les modules ES ne marchent pas en <code>file://</code>) :
+          </li>
+        </ol>
+        <pre class="cmd"><span class="prompt">❯</span> python -m http.server 8000</pre>
+        <ol start="3">
+          <li>Ouvrir <code>http://localhost:8000</code> — les tests ci-dessous se lancent tout seuls.</li>
+        </ol>
+      </div>
+    </section>
 
-    <h2>Tests de la frontière</h2>
-    <div class="tests">
-      <div class="test" id="test-1"><b>invert</b> <code>en cours…</code></div>
-      <div class="test" id="test-2"><b>erreur · buffer trop court</b> <code>en cours…</code></div>
-      <div class="test" id="test-3"><b>erreur · filtre inconnu</b> <code>en cours…</code></div>
-      <div class="test" id="test-4"><b>sobel (seuil 40)</b> <code>en cours…</code></div>
-    </div>
+    <section>
+      <h2>L'image</h2>
+      <input type="file" name="file" id="file-input" accept="image/*">
+      <canvas id="canvas"></canvas>
+
+      <nav id="controls" class="controls">
+        <button data-filter="gray">Niveau de gris</button>
+        <button data-filter="invert">Inversion</button>
+        <button data-filter="sobel">Sobel</button>
+        <button data-filter="pixelate">Pixellisation</button>
+        <button data-filter="blur">Flou</button>
+      </nav>
+
+      <div class="range-field">
+        <div class="range-head">
+          <label for="range-input">Paramètre (en fonction du filtre)</label>
+          <output for="range-input"></output>
+        </div>
+        <input type="range" class="range" id="range-input" min="0" max="100" step="1" value="0"
+          style="--range-progress: 0" disabled>
+      </div>
+    </section>
+
+    <aside>
+      <h2>Tests de la frontière</h2>
+      <div class="tests">
+        <div class="test" id="test-1"><b>invert</b> <code>en cours…</code></div>
+        <div class="test" id="test-2"><b>erreur · buffer trop court</b> <code>en cours…</code></div>
+        <div class="test" id="test-3"><b>erreur · filtre inconnu</b> <code>en cours…</code></div>
+        <div class="test" id="test-4"><b>sobel (seuil 40)</b> <code>en cours…</code></div>
+      </div>
+    </aside>
   </main>
 
   <footer>
@@ -197,20 +362,7 @@
   </footer>
 
   <script type="module">
-    // Compare un tableau d'octets avec les valeurs attendues, élément par élément
-    // (longueur vérifiée aussi — un tableau plus long ne passe pas inaperçu)
-    function bytes_equal(actual, expected) {
-      const a = Array.from(actual);
-      return a.length === expected.length && a.every((v, i) => v === expected[i]);
-    }
-
-    function report(id, ok, detail) {
-      const el = document.getElementById(id);
-      el.classList.add(ok ? "pass" : "fail");
-      el.querySelector("code").textContent = detail;
-    }
-
-    // Charge le module : import du MODULE
+    // Charger le module
     let apply_filter;
 
     try {
@@ -228,6 +380,148 @@
       }
 
       throw e;
+    }
+
+    // Canvas
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let originalData = null;
+
+    document.getElementById("file-input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        console.error("Le fichier sélectionné n'est pas une image.");
+        return;
+      }
+
+      const bitmap = await createImageBitmap(file);
+
+      try {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+
+        ctx.drawImage(bitmap, 0, 0);
+
+        originalData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        // Réinitialiser les contrôles
+        currentFilter = null;
+        controls.forEach((b) => b.classList.remove("active"));
+
+        reset_slider();
+      } catch (error) {
+        console.error("Impossible de charger l'image :", error);
+      } finally {
+        bitmap.close();
+      }
+    });
+
+    // Controls
+    const paramSlider = document.getElementById("range-input");
+    const paramLabel = document.querySelector("label[for='range-input']");
+    const paramOutput = document.querySelector("output[for='range-input']");
+
+    const PARAM_RANGES = {
+      gray: null,
+      invert: null,
+      sobel: { min: 0, max: 255, value: 40, label: "Seuil de contour (0–255)" },
+      pixelate: { min: 1, max: 64, value: 16, label: "Taille de bloc (1–64px)" },
+      blur: { min: 1, max: 30, value: 20, label: "Rayon (1–30px)" },
+    };
+
+    let currentFilter = null;
+
+    function reset_slider(message = "Paramètre (en fonction du filtre)") {
+      paramSlider.disabled = true;
+      paramSlider.value = 0;
+      paramSlider.style.setProperty("--range-progress", 0);
+
+      paramLabel.textContent = message;
+      paramOutput.textContent = "";
+    }
+
+    function update_slider() {
+      const min = Number(paramSlider.min || 0);
+      const max = Number(paramSlider.max || 100);
+
+      paramSlider.style.setProperty(
+        "--range-progress",
+        (paramSlider.value - min) / (max - min)
+      );
+    }
+
+    function configure_slider() {
+      const range = PARAM_RANGES[currentFilter];
+
+      if (!range) {
+        reset_slider("Pas de paramètre disponible");
+        return;
+      }
+
+      paramSlider.disabled = false;
+      paramSlider.min = range.min;
+      paramSlider.max = range.max;
+      paramSlider.value = range.value;
+
+      if (paramLabel) paramLabel.textContent = range.label;
+      if (paramOutput) paramOutput.textContent = paramSlider.value;
+
+      update_slider();
+    }
+
+    function apply_current_filter() {
+      if (!originalData || !currentFilter) return;
+
+      const range = PARAM_RANGES[currentFilter];
+      const param = range ? Number(paramSlider.value) : 0;
+
+      const filtered = apply_filter(
+        currentFilter,
+        originalData.data,
+        canvas.width,
+        canvas.height,
+        param,
+      );
+
+      ctx.putImageData(
+        new ImageData(new Uint8ClampedArray(filtered), canvas.width, canvas.height),
+        0,
+        0,
+      );
+    }
+
+    const controls = document.querySelectorAll(".controls button");
+    controls.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        controls.forEach((b) => b.classList.toggle("active", b === btn));
+
+        currentFilter = btn.dataset.filter;
+        configure_slider();
+        apply_current_filter();
+      });
+    });
+
+    paramSlider.addEventListener("input", () => {
+      update_slider();
+      apply_current_filter();
+    });
+
+    // Tests
+
+    // Compare un tableau d'octets avec les valeurs attendues, élément par élément
+    // (longueur vérifiée aussi — un tableau plus long ne passe pas inaperçu)
+    function bytes_equal(actual, expected) {
+      const a = Array.from(actual);
+      return a.length === expected.length && a.every((v, i) => v === expected[i]);
+    }
+
+    function report(id, ok, detail) {
+      const el = document.getElementById(id);
+      el.classList.add(ok ? "pass" : "fail");
+      el.querySelector("code").textContent = detail;
     }
 
     // Red opaque 2×1, réutilisé par plusieurs tests
