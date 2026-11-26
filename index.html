@@ -152,6 +152,11 @@
       color: var(--text);
     }
 
+    .input-error {
+      color: var(--err);
+      font-size: 0.9rem;
+    }
+
     .range-field {
       display: grid;
       gap: 8px;
@@ -326,6 +331,8 @@
     <section>
       <h2>L'image</h2>
       <input type="file" name="file" id="file-input" accept="image/*">
+      <p id="image-error" class="input-error" role="alert" hidden></p>
+
       <canvas id="canvas"></canvas>
 
       <nav id="controls" class="controls">
@@ -386,20 +393,28 @@
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
+    const imageError = document.getElementById('image-error');
+
     let originalData = null;
 
     document.getElementById("file-input").addEventListener("change", async (e) => {
+      imageError.hidden = true;
+      imageError.textContent = "";
+
       const file = e.target.files[0];
       if (!file) return;
 
       if (!file.type.startsWith("image/")) {
-        console.error("Le fichier sélectionné n'est pas une image.");
+        imageError.textContent = "Le fichier sélectionné n'est pas une image.";
+        imageError.hidden = false;
+
         return;
       }
 
-      const bitmap = await createImageBitmap(file);
-
+      let bitmap;
       try {
+        bitmap = await createImageBitmap(file);
+
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
 
@@ -414,8 +429,11 @@
         reset_slider();
       } catch (error) {
         console.error("Impossible de charger l'image :", error);
+
+        imageError.textContent = "Impossible de charger cette image. Vérifiez que le fichier est valide.";
+        imageError.hidden = false;
       } finally {
-        bitmap.close();
+        bitmap?.close();
       }
     });
 
