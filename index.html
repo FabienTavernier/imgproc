@@ -122,7 +122,8 @@
       margin-top: 1rem;
     }
 
-    .controls button {
+    .controls button,
+    input::file-selector-button {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -134,8 +135,13 @@
       transition: border-color 0.15s, background 0.15s;
     }
 
-    .controls button:hover {
+    .controls button:hover,
+    input::file-selector-button:hover {
       border-color: var(--accent);
+    }
+
+    input.is-invalid::file-selector-button {
+      border-color: var(--err);
     }
 
     .controls button.active {
@@ -398,13 +404,18 @@
     let originalData = null;
 
     document.getElementById("file-input").addEventListener("change", async (e) => {
+      const thisFileInput = e.target;
+      thisFileInput.classList.remove("is-invalid");
+
       imageError.hidden = true;
       imageError.textContent = "";
 
-      const file = e.target.files[0];
+      const file = thisFileInput.files[0];
       if (!file) return;
 
       if (!file.type.startsWith("image/")) {
+        thisFileInput.classList.add("is-invalid");
+
         imageError.textContent = "Le fichier sélectionné n'est pas une image.";
         imageError.hidden = false;
 
@@ -429,6 +440,8 @@
         reset_slider();
       } catch (error) {
         console.error("Impossible de charger l'image :", error);
+
+        thisFileInput.classList.add("is-invalid");
 
         imageError.textContent = "Impossible de charger cette image. Vérifiez que le fichier est valide.";
         imageError.hidden = false;
