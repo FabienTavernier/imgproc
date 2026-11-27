@@ -678,6 +678,8 @@
         "--range-progress",
         (paramSlider.value - min) / (max - min)
       );
+
+      paramOutput.textContent = paramSlider.value;
     }
 
     function configure_slider() {
