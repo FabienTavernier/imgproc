@@ -9,6 +9,7 @@
   <style>
     :root {
       --accent: #FB0;
+      --accent-hover: #E6A900;
       --bg: #18191B;
       --surface: #222428;
       --border: #30353B;
@@ -189,6 +190,13 @@
       gap: 0.5rem;
       flex-wrap: wrap;
       margin-top: 1rem;
+      justify-content: space-between;
+    }
+
+    .controls-filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .controls button,
@@ -213,10 +221,22 @@
       border-color: var(--err);
     }
 
-    .controls button.active {
+    .controls button.active,
+    .controls button.download {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--surface);
+    }
+
+    .controls button.download:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--surface);
+    }
+
+    .controls button.download:disabled {
+      cursor: default;
+      opacity: 0.4;
     }
 
     label {
@@ -441,11 +461,15 @@
       </div>
 
       <nav id="controls" class="controls">
-        <button data-filter="gray">Niveau de gris</button>
-        <button data-filter="invert">Inversion</button>
-        <button data-filter="sobel">Sobel</button>
-        <button data-filter="pixelate">Pixellisation</button>
-        <button data-filter="blur">Flou</button>
+        <div class="controls-filters">
+          <button data-filter="gray">Niveau de gris</button>
+          <button data-filter="invert">Inversion</button>
+          <button data-filter="sobel">Sobel</button>
+          <button data-filter="pixelate">Pixellisation</button>
+          <button data-filter="blur">Flou</button>
+        </div>
+
+        <button id="btn-download" class="download" disabled>Télécharger en PNG</button>
       </nav>
 
       <div class="range-field">
@@ -545,6 +569,7 @@
         controls.forEach((b) => b.classList.remove("active"));
 
         document.getElementById("compare").classList.remove("enabled");
+        btnDownload.disabled = true;
 
         reset_slider();
         update_compare(50);
@@ -618,6 +643,8 @@
     document.addEventListener("drop", (event) => event.preventDefault());
 
     // Controls
+    const btnDownload = document.getElementById("btn-download");
+
     const paramSlider = document.getElementById("range-input");
     const paramLabel = document.querySelector("label[for='range-input']");
     const paramOutput = document.querySelector("output[for='range-input']");
@@ -693,7 +720,7 @@
       );
     }
 
-    const controls = document.querySelectorAll(".controls button");
+    const controls = document.querySelectorAll(".controls-filters button");
     controls.forEach((btn) => {
       btn.addEventListener("click", () => {
         controls.forEach((b) => b.classList.toggle("active", b === btn));
@@ -704,12 +731,36 @@
 
         // Afficher le comparateur
         document.getElementById("compare").classList.add("enabled");
+
+        // Activer le bouton de téléchargement
+        btnDownload.disabled = false;
       });
     });
 
     paramSlider.addEventListener("input", () => {
       update_slider();
       apply_current_filter();
+    });
+
+    // Download
+    btnDownload.addEventListener("click", () => {
+      const range = PARAM_RANGES[currentFilter];
+      const parameterSuffix = range ? `-${paramSlider.value}` : "";
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          alert("Une erreur est survenue lors du téléchargement.\nMerci de recommencer ultérieurement.");
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `imgproc-${currentFilter}${parameterSuffix}.png`;
+        link.click();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
     });
 
     // Tests
