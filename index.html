@@ -199,7 +199,7 @@
       flex-wrap: wrap;
     }
 
-    .controls button,
+    button,
     input::file-selector-button {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -212,7 +212,7 @@
       transition: border-color 0.15s, background 0.15s;
     }
 
-    .controls button:hover,
+    button:hover,
     input::file-selector-button:hover {
       border-color: var(--accent);
     }
@@ -221,20 +221,23 @@
       border-color: var(--err);
     }
 
-    .controls button.active,
-    .controls button.download {
+    button.active,
+    button.download,
+    .benchmark-button {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--surface);
     }
 
-    .controls button.download:hover:not(:disabled) {
+    button.download:hover:not(:disabled),
+    .benchmark-button:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
       color: var(--surface);
     }
 
-    .controls button.download:disabled {
+    button.download:disabled,
+    .benchmark-button:disabled {
       cursor: default;
       opacity: 0.4;
     }
@@ -356,6 +359,43 @@
       box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.45);
     }
 
+    .benchmark-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .benchmark-results>div {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+
+    .benchmark-results output {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--highlight);
+      font-size: 1.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .benchmark-status {
+      margin-top: 0.75rem;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .benchmark-button {
+      margin-top: 0.75rem;
+    }
+
+    @media (max-width: 32rem) {
+      .benchmark-results {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .tests {
       display: grid;
       gap: 0.6rem;
@@ -462,11 +502,11 @@
 
       <nav id="controls" class="controls">
         <div class="controls-filters">
-          <button data-filter="gray">Niveau de gris</button>
-          <button data-filter="invert">Inversion</button>
-          <button data-filter="sobel">Sobel</button>
-          <button data-filter="pixelate">Pixellisation</button>
-          <button data-filter="blur">Flou</button>
+          <button data-filter="gray" aria-pressed="false">Niveau de gris</button>
+          <button data-filter="invert" aria-pressed="false">Inversion</button>
+          <button data-filter="sobel" aria-pressed="false">Sobel</button>
+          <button data-filter="pixelate" aria-pressed="false">Pixellisation</button>
+          <button data-filter="blur" aria-pressed="false">Flou</button>
         </div>
 
         <button id="btn-download" class="download" disabled>Télécharger en PNG</button>
@@ -482,6 +522,25 @@
       </div>
     </section>
 
+    <section>
+      <h2>Benchmark Sobel</h2>
+      <div class="card">
+        <p>Compare le temps de traitement Rust/WASM et JavaScript sur la même image et le même seuil.</p>
+        <button id="benchmark-button" class="benchmark-button" disabled>Mesurer</button>
+        <div class="benchmark-results" aria-live="polite">
+          <div>
+            <b>Rust / WebAssembly</b>
+            <output id="benchmark-rust">—</output>
+          </div>
+          <div>
+            <b>JavaScript</b>
+            <output id="benchmark-js">—</output>
+          </div>
+        </div>
+        <p id="benchmark-status" class="benchmark-status" role="status">Charge une image pour lancer le benchmark.</p>
+      </div>
+    </section>
+
     <aside>
       <h2>Tests de la frontière</h2>
       <div class="tests">
@@ -489,6 +548,7 @@
         <div class="test" id="test-2"><b>erreur · buffer trop court</b> <code>en cours…</code></div>
         <div class="test" id="test-3"><b>erreur · filtre inconnu</b> <code>en cours…</code></div>
         <div class="test" id="test-4"><b>sobel (seuil 40)</b> <code>en cours…</code></div>
+        <div class="test" id="test-5"><b>sobel JS = WASM</b> <code>en cours…</code></div>
       </div>
     </aside>
   </main>
@@ -500,6 +560,7 @@
   <script type="module">
     // Charger le module
     let apply_filter;
+    const TEST_IDS = ["test-1", "test-2", "test-3", "test-4", "test-5"];
 
     try {
       const mod = await import("./pkg/imgproc_wasm.js");
@@ -511,7 +572,7 @@
         throw new Error("export 'apply_filter' absent du module");
       }
     } catch (e) {
-      for (const id of ["test-1", "test-2", "test-3", "test-4"]) {
+      for (const id of TEST_IDS) {
         report(id, false, "module wasm non chargé — " + e);
       }
 
@@ -529,6 +590,10 @@
     const imageError = document.getElementById('image-error');
     const fileInput = document.getElementById("file-input");
     const dropZone = document.getElementById("drop-zone");
+    const benchmarkButton = document.getElementById("benchmark-button");
+    const benchmarkRustOutput = document.getElementById("benchmark-rust");
+    const benchmarkJsOutput = document.getElementById("benchmark-js");
+    const benchmarkStatus = document.getElementById("benchmark-status");
 
     let originalData = null;
     let comparePct = 50;
@@ -562,17 +627,21 @@
 
         originalData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-        update_compare(50);
-
         // Réinitialiser les contrôles
         currentFilter = null;
-        controls.forEach((b) => b.classList.remove("active"));
+        controls.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
 
         document.getElementById("compare").classList.remove("enabled");
         btnDownload.disabled = true;
+        benchmarkButton.disabled = false;
+        benchmarkRustOutput.textContent = "—";
+        benchmarkJsOutput.textContent = "—";
+        benchmarkStatus.textContent = "Image chargée. Lance le benchmark pour mesurer Sobel.";
 
         reset_slider();
-        update_compare(50);
       } catch (error) {
         console.error("Impossible de charger l'image :", error);
 
@@ -611,6 +680,8 @@
     });
 
     divider.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
       event.preventDefault();
 
       const step = event.shiftKey ? 10 : 2;
@@ -722,10 +793,167 @@
       );
     }
 
+    function apply_sobel_js(data, width, height, threshold) {
+      const output = new Uint8Array(data.length);
+      const luminances = new Float32Array(width * height);
+      const f32 = Math.fround;
+
+      for (let i = 0; i < luminances.length; i++) {
+        const offset = i * 4;
+        const red = f32(f32(0.2126) * data[offset]);
+        const green = f32(f32(0.7152) * data[offset + 1]);
+        const blue = f32(f32(0.0722) * data[offset + 2]);
+        luminances[i] = f32(f32(red + green) + blue);
+      }
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const offset = (y * width + x) * 4;
+          const alpha = data[offset + 3];
+
+          if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+            output[offset + 3] = alpha;
+            continue;
+          }
+
+          const top = (y - 1) * width;
+          const middle = y * width;
+          const bottom = (y + 1) * width;
+          const tl = luminances[top + x - 1];
+          const tm = luminances[top + x];
+          const tr = luminances[top + x + 1];
+          const ml = luminances[middle + x - 1];
+          const mr = luminances[middle + x + 1];
+          const bl = luminances[bottom + x - 1];
+          const bm = luminances[bottom + x];
+          const br = luminances[bottom + x + 1];
+
+          let gx = f32(-tl - f32(2 * ml));
+          gx = f32(gx - bl);
+          gx = f32(gx + tr);
+          gx = f32(gx + f32(2 * mr));
+          gx = f32(gx + br);
+
+          let gy = f32(-tl - f32(2 * tm));
+          gy = f32(gy - tr);
+          gy = f32(gy + bl);
+          gy = f32(gy + f32(2 * bm));
+          gy = f32(gy + br);
+
+          const squaredMagnitude = f32(f32(gx * gx) + f32(gy * gy));
+          const magnitude = f32(Math.sqrt(squaredMagnitude));
+          const value = threshold > 0 && magnitude < threshold
+            ? 0
+            : Math.floor(Math.min(magnitude, 255) + 0.5);
+
+          output[offset] = value;
+          output[offset + 1] = value;
+          output[offset + 2] = value;
+          output[offset + 3] = alpha;
+        }
+      }
+
+      return output;
+    }
+
+    function buffers_equal(left, right) {
+      if (left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i++) {
+        if (left[i] !== right[i]) return false;
+      }
+      return true;
+    }
+
+    function median(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.floor(sorted.length / 2)];
+    }
+
+    function next_frame() {
+      return new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+
+    async function run_sobel_benchmark() {
+      if (!originalData) return;
+
+      benchmarkButton.disabled = true;
+      benchmarkRustOutput.textContent = "…";
+      benchmarkJsOutput.textContent = "…";
+
+      const threshold = currentFilter === "sobel"
+        ? Number(paramSlider.value)
+        : PARAM_RANGES.sobel.value;
+      benchmarkStatus.textContent =
+        `Échauffement puis 5 mesures (${canvas.width}×${canvas.height}, seuil ${threshold})…`;
+      await next_frame();
+
+      try {
+        const run_rust = () =>
+          apply_filter("sobel", originalData.data, canvas.width, canvas.height, threshold);
+        const run_js = () =>
+          apply_sobel_js(originalData.data, canvas.width, canvas.height, threshold);
+
+        run_rust();
+        run_js();
+        await next_frame();
+
+        const rustTimes = [];
+        const jsTimes = [];
+        let rustOutput;
+        let jsOutput;
+
+        for (let i = 0; i < 5; i++) {
+          const first = i % 2 === 0 ? run_rust : run_js;
+          const second = i % 2 === 0 ? run_js : run_rust;
+
+          let start = performance.now();
+          const firstOutput = first();
+          const firstDuration = performance.now() - start;
+
+          start = performance.now();
+          const secondOutput = second();
+          const secondDuration = performance.now() - start;
+
+          if (i % 2 === 0) {
+            rustOutput = firstOutput;
+            rustTimes.push(firstDuration);
+            jsOutput = secondOutput;
+            jsTimes.push(secondDuration);
+          } else {
+            jsOutput = firstOutput;
+            jsTimes.push(firstDuration);
+            rustOutput = secondOutput;
+            rustTimes.push(secondDuration);
+          }
+
+          await next_frame();
+        }
+
+        benchmarkRustOutput.textContent = `${median(rustTimes).toFixed(2)} ms`;
+        benchmarkJsOutput.textContent = `${median(jsTimes).toFixed(2)} ms`;
+        benchmarkStatus.textContent = buffers_equal(rustOutput, jsOutput)
+          ? "Sorties identiques · médiane de 5 mesures après échauffement."
+          : "Attention : les sorties diffèrent, la comparaison des temps n'est pas équivalente.";
+      } catch (error) {
+        console.error("Échec du benchmark Sobel :", error);
+        benchmarkRustOutput.textContent = "—";
+        benchmarkJsOutput.textContent = "—";
+        benchmarkStatus.textContent = "Le benchmark a échoué. Consulte la console pour plus de détails.";
+      } finally {
+        benchmarkButton.disabled = !originalData;
+      }
+    }
+
+    benchmarkButton.addEventListener("click", run_sobel_benchmark);
+
     const controls = document.querySelectorAll(".controls-filters button");
     controls.forEach((btn) => {
       btn.addEventListener("click", () => {
-        controls.forEach((b) => b.classList.toggle("active", b === btn));
+        controls.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active);
+        });
 
         currentFilter = btn.dataset.filter;
         configure_slider();
@@ -817,6 +1045,18 @@
       const ok = bytes_equal(out, [0, 0, 0, 255, 0, 0, 0, 255]);
       report("test-4", ok, `Uint8Array [${out.join(", ")}]`);
     } catch (e) { report("test-4", false, String(e)); }
+
+    // Test 5 — la version JavaScript du benchmark doit produire les mêmes pixels que WASM
+    try {
+      const sample = new Uint8Array([
+        0, 0, 0, 255, 30, 70, 100, 255, 200, 100, 50, 128,
+        20, 40, 60, 255, 100, 130, 200, 255, 255, 255, 255, 255,
+        0, 255, 0, 255, 50, 20, 10, 255, 123, 45, 67, 255,
+      ]);
+      const rust = apply_filter("sobel", sample, 3, 3, 40);
+      const js = apply_sobel_js(sample, 3, 3, 40);
+      report("test-5", buffers_equal(rust, js), "Sobel JavaScript / WASM");
+    } catch (e) { report("test-5", false, String(e)); }
   </script>
 </body>
 
