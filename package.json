@@ -1,0 +1,19 @@
+{
+  "name": "imgproc",
+  "version": "0.1.0",
+  "description": "Processeur de filtres d'image en Rust compilé en WebAssembly, exécuté dans le navigateur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:wasm": "wasm-pack build wasm --target web --out-dir ../www/pkg",
+    "dev": "python -m http.server 8000 --directory www",
+    "lint": "biome check www/js",
+    "lint:fix": "biome check --write www/js",
+    "format": "biome format --write www/js"
+  },
+  "packageManager": "pnpm@10.15.1",
+  "license": "MIT",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9"
+  }
+}
