@@ -49,28 +49,30 @@ function configure_slider() {
   update_slider();
 }
 
-export function apply_current_filter() {
-  if (!state.originalData || !state.currentFilter) {
-    return;
-  }
-
+function compute_filtered() {
   const range = PARAM_RANGES[state.currentFilter];
   const param = range ? Number(dom.paramSlider.value) : 0;
 
   const filtered = runtime.apply_filter(
     state.currentFilter,
-    state.originalData.data,
+    new Uint8Array(state.originalData.data), // copie
     dom.canvas.width,
     dom.canvas.height,
     param,
   );
 
+  return { filtered, width: dom.canvas.width, height: dom.canvas.height };
+}
+
+export function apply_current_filter() {
+  if (!state.originalData || !state.currentFilter) {
+    return;
+  }
+
+  const { filtered, width, height } = compute_filtered();
+
   ctx.putImageData(
-    new ImageData(
-      new Uint8ClampedArray(filtered),
-      dom.canvas.width,
-      dom.canvas.height,
-    ),
+    new ImageData(new Uint8ClampedArray(filtered), width, height),
     0,
     0,
   );
