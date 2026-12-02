@@ -18,6 +18,16 @@ self.onmessage = async (event) => {
   }
 
   if (type === 'filter') {
+    if (!apply_filter) {
+      self.postMessage({
+        type: 'error',
+        id: event.data.id,
+        message: 'worker non initialisé — filtre reçu avant ready',
+      });
+
+      return;
+    }
+
     const { id, filter, data, width, height, param } = event.data;
 
     try {
