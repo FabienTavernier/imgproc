@@ -32,18 +32,4 @@ self.onmessage = async (event) => {
       self.postMessage({ type: 'error', id, message: String(e) });
     }
   }
-
-  if (type === 'ping') {
-    self.postMessage({
-      type: 'pong',
-      hasApply: typeof apply_filter === 'function',
-    });
-  }
-
-  if (type === 'echo') {
-    // Renvoie le buffer, transféré — prouve que postMessage + transfer marche
-    self.postMessage({ type: 'echo-back', buf: event.data.buf }, [
-      event.data.buf,
-    ]);
-  }
 };
