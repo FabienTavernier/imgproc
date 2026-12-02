@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Filtres d'image en Rust → WebAssembly</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body>
+    <header>
+        <h1>img<span>proc</span></h1>
+        <p class="sub">
+            Processeur de filtres d'image écrit en <strong>Rust</strong>, compilé en
+            <strong>WebAssembly</strong> et exécuté dans le navigateur.
+            Le cœur (grayscale, invert, sobel, pixelate, blur) vit dans une bibliothèque pure
+            (<code>imgproc-core</code>) ; une fine frontière <code>wasm-bindgen</code>
+            (<code>imgproc-wasm</code>, 3,1&nbsp;Ko) expose les pixels RGBA au JavaScript.
+        </p>
+        <div class="badges">
+            <span class="badge">Rust · edition 2024</span>
+            <span class="badge">workspace core + wasm</span>
+            <span class="badge">wasm-pack</span>
+            <span class="badge">filtres : gray · invert · sobel · pixelate · blur</span>
+            <span class="badge">bundle : 3,1 Kio</span>
+        </div>
+    </header>
+
+    <main>
+        <section>
+            <h2>Lancer la page</h2>
+            <div class="card">
+                <ol>
+                    <li>Compiler le module WebAssembly (une fois, puis après chaque modif du Rust) :</li>
+                </ol>
+                <pre
+                    class="cmd"><span class="prompt">❯</span> wasm-pack build wasm --target web --out-dir ../www/pkg</pre>
+                <ol start="2">
+                    <li>Servir le dossier avec un petit serveur HTTP (les modules ES ne marchent pas en
+                        <code>file://</code>) :
+                    </li>
+                </ol>
+                <pre class="cmd"><span class="prompt">❯</span> python -m http.server 8000 --directory www</pre>
+                <ol start="3">
+                    <li>Ouvrir <code>http://localhost:8000</code> — les tests ci-dessous se lancent tout seuls.</li>
+                </ol>
+            </div>
+        </section>
+
+        <section>
+            <h2>L'image</h2>
+            <div id="drop-zone" class="drop-zone">
+                <p>Déposez une image ici ou choisissez un fichier :</p>
+                <input type="file" name="file" id="file-input" accept="image/*">
+                <p id="image-error" class="input-error" role="alert" hidden></p>
+            </div>
+
+            <div id="compare" class="compare">
+                <canvas id="canvas"></canvas>
+                <canvas id="canvas-original" aria-hidden="true"></canvas>
+
+                <!-- poignée -->
+                <div id="compare-divider" class="compare-divider" role="slider" aria-label="Comparer avant/après"
+                    aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                    <div class="compare-grip">⇔</div>
+                </div>
+
+                <div class="compare-label">
+                    <span>avant</span>
+                    <span>après</span>
+                </div>
+            </div>
+
+            <nav id="controls" class="controls">
+                <div class="controls-filters">
+                    <button data-filter="gray" aria-pressed="false">Niveau de gris</button>
+                    <button data-filter="invert" aria-pressed="false">Inversion</button>
+                    <button data-filter="sobel" aria-pressed="false">Sobel</button>
+                    <button data-filter="pixelate" aria-pressed="false">Pixellisation</button>
+                    <button data-filter="blur" aria-pressed="false">Flou</button>
+                </div>
+
+                <button id="btn-download" class="download" disabled>Télécharger en PNG</button>
+            </nav>
+
+            <div class="range-field">
+                <div class="range-head">
+                    <label for="range-input">Paramètre (en fonction du filtre)</label>
+                    <output for="range-input"></output>
+                </div>
+                <input type="range" class="range" id="range-input" min="0" max="100" step="1" value="0"
+                    style="--range-progress: 0" disabled>
+            </div>
+        </section>
+
+        <section>
+            <h2>Benchmark Sobel</h2>
+            <div class="card">
+                <p>Compare le temps de traitement Rust/WASM et JavaScript sur la même image et le même seuil.</p>
+                <button id="btn-benchmark" class="benchmark-button" disabled>Mesurer</button>
+                <div class="benchmark-results" aria-live="polite">
+                    <div>
+                        <b>Rust / WebAssembly</b>
+                        <output id="benchmark-rust">—</output>
+                    </div>
+                    <div>
+                        <b>JavaScript</b>
+                        <output id="benchmark-js">—</output>
+                    </div>
+                </div>
+                <p id="benchmark-status" class="benchmark-status" role="status">Charge une image pour lancer le
+                    benchmark.</p>
+            </div>
+        </section>
+
+        <aside>
+            <h2>Tests de la frontière</h2>
+            <div class="tests">
+                <div class="test" id="test-1"><b>invert</b> <code>en cours…</code></div>
+                <div class="test" id="test-2"><b>erreur · buffer trop court</b> <code>en cours…</code></div>
+                <div class="test" id="test-3"><b>erreur · filtre inconnu</b> <code>en cours…</code></div>
+                <div class="test" id="test-4"><b>sobel (seuil 40)</b> <code>en cours…</code></div>
+                <div class="test" id="test-5"><b>sobel JS = WASM</b> <code>en cours…</code></div>
+            </div>
+        </aside>
+    </main>
+
+    <footer>
+        <p>2026 – Made with ❤️ by Fabien Tavernier</p>
+    </footer>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,38 @@
+import { runtime } from "./state.js";
+import { dom } from "./dom.js";
+
+import { setup_benchmark } from "./benchmark.js";
+import { setup_compare } from "./compare.js";
+import { setup_export } from "./export.js";
+import { setup_filters } from "./filters.js";
+import { setup_loader } from "./loader.js";
+
+import { report_module_failure, run_tests } from "./tests.js";
+
+try {
+  const mod = await import("../pkg/imgproc_wasm.js");
+  await mod.default();
+
+  runtime.apply_filter = mod.apply_filter;
+
+  if (typeof runtime.apply_filter !== "function") {
+    throw new Error("export 'apply_filter' absent du module");
+  }
+} catch (e) {
+  console.error(e);
+
+  dom.imageError.textContent =
+    "Échec du chargement WebAssembly — recharge la page ou consulte la console.";
+  dom.imageError.hidden = false;
+
+  report_module_failure(e);
+  throw e;
+}
+
+setup_compare();
+setup_filters();
+setup_loader();
+setup_benchmark();
+setup_export();
+
+run_tests();
