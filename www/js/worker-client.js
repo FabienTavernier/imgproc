@@ -1,5 +1,3 @@
-import { runtime } from './state.js';
-
 const worker = new Worker(new URL('../imgproc-worker.js', import.meta.url), {
   type: 'module',
 });
