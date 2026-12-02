@@ -3,8 +3,9 @@ import { ctx, dom } from './dom.js';
 import { PARAM_RANGES, runtime, state } from './state.js';
 import { compute_in_worker } from './worker-client.js';
 
-let requestSeq = 0; // compteur d'ancienneté
-let lastApplied = 0;
+let requestSeq = 0; // compteur d'ancienneté des requêtes
+let lastApplied = 0; // id de la dernière requête réellement affichée
+let workerBroken = false; // repli synchrone si le worker est indisponible
 
 export function reset_slider(message = 'Paramètre (en fonction du filtre)') {
   dom.paramSlider.disabled = true;
@@ -53,19 +54,29 @@ function configure_slider() {
   update_slider();
 }
 
-function compute_filtered() {
+function current_param() {
   const range = PARAM_RANGES[state.currentFilter];
-  const param = range ? Number(dom.paramSlider.value) : 0;
+  return range ? Number(dom.paramSlider.value) : 0;
+}
 
+function display_filtered(filtered, width, height) {
+  ctx.putImageData(
+    new ImageData(new Uint8ClampedArray(filtered), width, height),
+    0,
+    0,
+  );
+}
+
+function apply_sync() {
   const filtered = runtime.apply_filter(
     state.currentFilter,
-    new Uint8Array(state.originalData.data), // copie
+    new Uint8Array(state.originalData.data),
     dom.canvas.width,
     dom.canvas.height,
-    param,
+    current_param(),
   );
 
-  return { filtered, width: dom.canvas.width, height: dom.canvas.height };
+  display_filtered(filtered, dom.canvas.width, dom.canvas.height);
 }
 
 export async function apply_current_filter() {
@@ -73,31 +84,36 @@ export async function apply_current_filter() {
     return;
   }
 
-  const id = ++requestSeq;
-  const { width, height } = dom.canvas;
-
-  const range = PARAM_RANGES[state.currentFilter];
-  const param = range ? Number(dom.paramSlider.value) : 0;
-
-  const msg = await compute_in_worker(
-    state.currentFilter,
-    new Uint8Array(state.originalData.data),
-    width,
-    height,
-    param,
-  );
-
-  if (id <= lastApplied) {
-    return; // une requête plus récente a déjà tranché
+  if (workerBroken) {
+    apply_sync();
+    return;
   }
 
-  lastApplied = id;
+  const id = ++requestSeq;
+  const param = current_param();
+  const { width, height } = dom.canvas;
 
-  ctx.putImageData(
-    new ImageData(new Uint8ClampedArray(msg.data), msg.width, msg.height),
-    0,
-    0,
-  );
+  try {
+    const msg = await compute_in_worker(
+      state.currentFilter,
+      new Uint8Array(state.originalData.data),
+      width,
+      height,
+      param,
+    );
+
+    if (id <= lastApplied) {
+      return; // une requête plus récente a déjà tranché
+    }
+
+    lastApplied = id;
+
+    display_filtered(msg.data, msg.width, msg.height);
+  } catch (e) {
+    console.warn('Worker indisponible, repli synchrone :', e);
+    workerBroken = true;
+    apply_sync();
+  }
 }
 
 export function setup_filters() {
