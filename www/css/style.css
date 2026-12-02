@@ -1,13 +1,13 @@
 :root {
-  --accent: #FB0;
-  --accent-hover: #E6A900;
-  --bg: #18191B;
+  --accent: #fb0;
+  --accent-hover: #e6a900;
+  --bg: #18191b;
   --surface: #222428;
-  --border: #30353B;
-  --text: #B6B8BC;
-  --highlight: #F5F5F2;
-  --ok: #00FF23;
-  --err: #FF0041;
+  --border: #30353b;
+  --text: #b6b8bc;
+  --highlight: #f5f5f2;
+  --ok: #00ff23;
+  --err: #ff0041;
 }
 
 * {
@@ -146,7 +146,9 @@ ol li {
   touch-action: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.2s ease, visibility 0.2s;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s;
 }
 
 .compare.enabled .compare-divider {
@@ -200,7 +202,9 @@ input::file-selector-button {
   font-size: 0.9rem;
   color: var(--highlight);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 
 button:hover,
@@ -251,7 +255,9 @@ label {
   font-size: 0.9rem;
   border: 1px dashed var(--border);
   border-radius: 8px;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .drop-zone.drag-over {
@@ -298,9 +304,11 @@ label {
 .range::-webkit-slider-runnable-track {
   box-sizing: border-box;
   height: 6px;
-  background: linear-gradient(to right,
-      var(--accent) calc(8px + (100% - 16px) * var(--range-progress, 0)),
-      var(--text) 0);
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(8px + (100% - 16px) * var(--range-progress, 0)),
+    var(--text) 0
+  );
   border: 0;
   border-radius: 10px;
 }
@@ -329,7 +337,9 @@ label {
   background: var(--accent);
   border: 0;
   border-radius: 50%;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .range:focus-visible::-webkit-slider-thumb {
@@ -343,7 +353,9 @@ label {
   background: var(--accent);
   border: 0;
   border-radius: 50%;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .range:focus-visible::-moz-range-thumb {
@@ -357,7 +369,7 @@ label {
   margin-top: 1rem;
 }
 
-.benchmark-results>div {
+.benchmark-results > div {
   background: var(--bg);
   border-radius: 8px;
   padding: 0.75rem 1rem;

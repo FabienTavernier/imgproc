@@ -1,15 +1,14 @@
-import { state, runtime, PARAM_RANGES } from "./state.js";
-import { dom, ctx } from "./dom.js";
+import { update_compare } from './compare.js';
+import { ctx, dom } from './dom.js';
+import { PARAM_RANGES, runtime, state } from './state.js';
 
-import { update_compare } from "./compare.js";
-
-export function reset_slider(message = "Paramètre (en fonction du filtre)") {
+export function reset_slider(message = 'Paramètre (en fonction du filtre)') {
   dom.paramSlider.disabled = true;
   dom.paramSlider.value = 0;
-  dom.paramSlider.style.setProperty("--range-progress", 0);
+  dom.paramSlider.style.setProperty('--range-progress', 0);
 
   dom.paramLabel.textContent = message;
-  dom.paramOutput.textContent = "";
+  dom.paramOutput.textContent = '';
 
   update_compare(50);
 }
@@ -19,8 +18,8 @@ function update_slider() {
   const max = Number(dom.paramSlider.max || 100);
 
   dom.paramSlider.style.setProperty(
-    "--range-progress",
-    (dom.paramSlider.value - min) / (max - min)
+    '--range-progress',
+    (dom.paramSlider.value - min) / (max - min),
   );
 
   dom.paramOutput.textContent = dom.paramSlider.value;
@@ -30,7 +29,7 @@ function configure_slider() {
   const range = PARAM_RANGES[state.currentFilter];
 
   if (!range) {
-    reset_slider("Pas de paramètre disponible");
+    reset_slider('Pas de paramètre disponible');
     return;
   }
 
@@ -67,7 +66,11 @@ export function apply_current_filter() {
   );
 
   ctx.putImageData(
-    new ImageData(new Uint8ClampedArray(filtered), dom.canvas.width, dom.canvas.height),
+    new ImageData(
+      new Uint8ClampedArray(filtered),
+      dom.canvas.width,
+      dom.canvas.height,
+    ),
     0,
     0,
   );
@@ -75,11 +78,11 @@ export function apply_current_filter() {
 
 export function setup_filters() {
   dom.controls.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener('click', () => {
       dom.controls.forEach((b) => {
         const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", active);
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active);
       });
 
       state.currentFilter = btn.dataset.filter;
@@ -87,14 +90,14 @@ export function setup_filters() {
       apply_current_filter();
 
       // Afficher le comparateur
-      dom.compare.classList.add("enabled");
+      dom.compare.classList.add('enabled');
 
       // Activer le bouton de téléchargement
       dom.btnDownload.disabled = false;
     });
   });
 
-  dom.paramSlider.addEventListener("input", () => {
+  dom.paramSlider.addEventListener('input', () => {
     update_slider();
     apply_current_filter();
   });

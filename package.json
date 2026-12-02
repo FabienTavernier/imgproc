@@ -7,9 +7,9 @@
   "scripts": {
     "build:wasm": "wasm-pack build wasm --target web --out-dir ../www/pkg",
     "dev": "python -m http.server 8000 --directory www",
-    "lint": "biome check www/js",
-    "lint:fix": "biome check --write www/js",
-    "format": "biome format --write www/js"
+    "lint": "biome check www",
+    "lint:fix": "biome check --write www",
+    "format": "biome format --write www"
   },
   "packageManager": "pnpm@10.15.1",
   "license": "MIT",

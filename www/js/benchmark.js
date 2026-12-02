@@ -1,5 +1,5 @@
-import { state, runtime, PARAM_RANGES } from "./state.js";
-import { dom } from "./dom.js";
+import { dom } from './dom.js';
+import { PARAM_RANGES, runtime, state } from './state.js';
 
 export function apply_sobel_js(data, width, height, threshold) {
   const output = new Uint8Array(data.length);
@@ -50,9 +50,10 @@ export function apply_sobel_js(data, width, height, threshold) {
 
       const squaredMagnitude = f32(f32(gx * gx) + f32(gy * gy));
       const magnitude = f32(Math.sqrt(squaredMagnitude));
-      const value = threshold > 0 && magnitude < threshold
-        ? 0
-        : Math.floor(Math.min(magnitude, 255) + 0.5);
+      const value =
+        threshold > 0 && magnitude < threshold
+          ? 0
+          : Math.floor(Math.min(magnitude, 255) + 0.5);
 
       output[offset] = value;
       output[offset + 1] = value;
@@ -87,21 +88,32 @@ async function run_sobel_benchmark() {
   }
 
   dom.benchmarkButton.disabled = true;
-  dom.benchmarkRustOutput.textContent = "…";
-  dom.benchmarkJsOutput.textContent = "…";
+  dom.benchmarkRustOutput.textContent = '…';
+  dom.benchmarkJsOutput.textContent = '…';
 
-  const threshold = state.currentFilter === "sobel"
-    ? Number(dom.paramSlider.value)
-    : PARAM_RANGES.sobel.value;
-  dom.benchmarkStatus.textContent =
-    `Échauffement puis 5 mesures (${dom.canvas.width}×${dom.canvas.height}, seuil ${threshold})…`;
+  const threshold =
+    state.currentFilter === 'sobel'
+      ? Number(dom.paramSlider.value)
+      : PARAM_RANGES.sobel.value;
+  dom.benchmarkStatus.textContent = `Échauffement puis 5 mesures (${dom.canvas.width}×${dom.canvas.height}, seuil ${threshold})…`;
   await next_frame();
 
   try {
     const run_rust = () =>
-      runtime.apply_filter("sobel", state.originalData.data, dom.canvas.width, dom.canvas.height, threshold);
+      runtime.apply_filter(
+        'sobel',
+        state.originalData.data,
+        dom.canvas.width,
+        dom.canvas.height,
+        threshold,
+      );
     const run_js = () =>
-      apply_sobel_js(state.originalData.data, dom.canvas.width, dom.canvas.height, threshold);
+      apply_sobel_js(
+        state.originalData.data,
+        dom.canvas.width,
+        dom.canvas.height,
+        threshold,
+      );
 
     run_rust();
     run_js();
@@ -142,13 +154,14 @@ async function run_sobel_benchmark() {
     dom.benchmarkRustOutput.textContent = `${median(rustTimes).toFixed(2)} ms`;
     dom.benchmarkJsOutput.textContent = `${median(jsTimes).toFixed(2)} ms`;
     dom.benchmarkStatus.textContent = buffers_equal(rustOutput, jsOutput)
-      ? "Sorties identiques · médiane de 5 mesures après échauffement."
+      ? 'Sorties identiques · médiane de 5 mesures après échauffement.'
       : "Attention : les sorties diffèrent, la comparaison des temps n'est pas équivalente.";
   } catch (error) {
-    console.error("Échec du benchmark Sobel :", error);
-    dom.benchmarkRustOutput.textContent = "—";
-    dom.benchmarkJsOutput.textContent = "—";
-    dom.benchmarkStatus.textContent = "Le benchmark a échoué. Consulte la console pour plus de détails.";
+    console.error('Échec du benchmark Sobel :', error);
+    dom.benchmarkRustOutput.textContent = '—';
+    dom.benchmarkJsOutput.textContent = '—';
+    dom.benchmarkStatus.textContent =
+      'Le benchmark a échoué. Consulte la console pour plus de détails.';
   } finally {
     dom.benchmarkButton.disabled = !state.originalData;
   }
@@ -156,11 +169,12 @@ async function run_sobel_benchmark() {
 
 export function reset_benchmark_ui() {
   dom.benchmarkButton.disabled = false;
-  dom.benchmarkRustOutput.textContent = "—";
-  dom.benchmarkJsOutput.textContent = "—";
-  dom.benchmarkStatus.textContent = "Image chargée. Lance le benchmark pour mesurer Sobel.";
+  dom.benchmarkRustOutput.textContent = '—';
+  dom.benchmarkJsOutput.textContent = '—';
+  dom.benchmarkStatus.textContent =
+    'Image chargée. Lance le benchmark pour mesurer Sobel.';
 }
 
 export function setup_benchmark() {
-  dom.benchmarkButton.addEventListener("click", run_sobel_benchmark);
+  dom.benchmarkButton.addEventListener('click', run_sobel_benchmark);
 }

@@ -1,18 +1,17 @@
-import { state } from "./state.js";
-import { dom, ctx, ctxOriginal } from "./dom.js";
-
-import { reset_benchmark_ui } from "./benchmark.js";
-import { reset_compare_visibility } from "./compare.js";
-import { reset_slider } from "./filters.js";
+import { reset_benchmark_ui } from './benchmark.js';
+import { reset_compare_visibility } from './compare.js';
+import { ctx, ctxOriginal, dom } from './dom.js';
+import { reset_slider } from './filters.js';
+import { state } from './state.js';
 
 export async function load_image(file) {
-  dom.fileInput.classList.remove("is-invalid");
+  dom.fileInput.classList.remove('is-invalid');
 
   dom.imageError.hidden = true;
-  dom.imageError.textContent = "";
+  dom.imageError.textContent = '';
 
-  if (!file.type.startsWith("image/")) {
-    dom.fileInput.classList.add("is-invalid");
+  if (!file.type.startsWith('image/')) {
+    dom.fileInput.classList.add('is-invalid');
 
     dom.imageError.textContent = "Le fichier sélectionné n'est pas une image.";
     dom.imageError.hidden = false;
@@ -32,13 +31,18 @@ export async function load_image(file) {
     ctx.drawImage(bitmap, 0, 0);
     ctxOriginal.drawImage(bitmap, 0, 0);
 
-    state.originalData = ctx.getImageData(0, 0, dom.canvas.width, dom.canvas.height);
+    state.originalData = ctx.getImageData(
+      0,
+      0,
+      dom.canvas.width,
+      dom.canvas.height,
+    );
 
     // Réinitialiser les contrôles
     state.currentFilter = null;
     dom.controls.forEach((b) => {
-      b.classList.remove("active");
-      b.setAttribute("aria-pressed", "false");
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
     });
 
     dom.btnDownload.disabled = true;
@@ -49,9 +53,10 @@ export async function load_image(file) {
   } catch (error) {
     console.error("Impossible de charger l'image :", error);
 
-    dom.fileInput.classList.add("is-invalid");
+    dom.fileInput.classList.add('is-invalid');
 
-    dom.imageError.textContent = "Impossible de charger cette image. Vérifiez que le fichier est valide.";
+    dom.imageError.textContent =
+      'Impossible de charger cette image. Vérifiez que le fichier est valide.';
     dom.imageError.hidden = false;
   } finally {
     bitmap?.close();
@@ -59,9 +64,9 @@ export async function load_image(file) {
 }
 
 export function setup_loader() {
-  dom.fileInput.addEventListener("change", () => {
+  dom.fileInput.addEventListener('change', () => {
     const file = dom.fileInput.files[0];
-    dom.fileInput.value = "";
+    dom.fileInput.value = '';
 
     if (file) {
       load_image(file);
@@ -69,21 +74,21 @@ export function setup_loader() {
   });
 
   // Drag'n'Drop
-  dom.dropZone.addEventListener("dragover", (event) => {
+  dom.dropZone.addEventListener('dragover', (event) => {
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
-    dom.dropZone.classList.add("drag-over");
+    event.dataTransfer.dropEffect = 'copy';
+    dom.dropZone.classList.add('drag-over');
   });
 
-  dom.dropZone.addEventListener("dragleave", (event) => {
+  dom.dropZone.addEventListener('dragleave', (event) => {
     if (!event.relatedTarget || !dom.dropZone.contains(event.relatedTarget)) {
-      dom.dropZone.classList.remove("drag-over");
+      dom.dropZone.classList.remove('drag-over');
     }
   });
 
-  dom.dropZone.addEventListener("drop", (event) => {
+  dom.dropZone.addEventListener('drop', (event) => {
     event.preventDefault();
-    dom.dropZone.classList.remove("drag-over");
+    dom.dropZone.classList.remove('drag-over');
 
     const file = event.dataTransfer.files[0];
     if (file) {
@@ -91,6 +96,6 @@ export function setup_loader() {
     }
   });
 
-  document.addEventListener("dragover", (event) => event.preventDefault());
-  document.addEventListener("drop", (event) => event.preventDefault());
+  document.addEventListener('dragover', (event) => event.preventDefault());
+  document.addEventListener('drop', (event) => event.preventDefault());
 }

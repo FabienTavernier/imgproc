@@ -16,7 +16,7 @@ export const runtime = {
 export const PARAM_RANGES = {
   gray: null,
   invert: null,
-  sobel: { min: 0, max: 255, value: 40, label: "Seuil de contour (0–255)" },
-  pixelate: { min: 1, max: 64, value: 16, label: "Taille de bloc (1–64px)" },
-  blur: { min: 1, max: 30, value: 20, label: "Rayon (1–30px)" },
+  sobel: { min: 0, max: 255, value: 40, label: 'Seuil de contour (0–255)' },
+  pixelate: { min: 1, max: 64, value: 16, label: 'Taille de bloc (1–64px)' },
+  blur: { min: 1, max: 30, value: 20, label: 'Rayon (1–30px)' },
 };
