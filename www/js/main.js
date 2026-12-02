@@ -18,6 +18,11 @@ worker.addEventListener('error', (e) =>
 worker.postMessage({ type: 'init' });
 setTimeout(() => worker.postMessage({ type: 'ping' }), 0);
 
+const buf = new Uint8Array([1, 2, 3, 4]).buffer;
+console.log('avant :', buf.byteLength); // 4
+worker.postMessage({ type: 'echo', buf }, [buf]);
+console.log('après :', buf.byteLength); // 0 → le buffer a bien été vidé (transféré)
+
 try {
   const mod = await import('../pkg/imgproc_wasm.js');
   await mod.default();
