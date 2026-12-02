@@ -8,6 +8,16 @@ import { runtime } from './state.js';
 
 import { report_module_failure, run_tests } from './tests.js';
 
+const worker = new Worker(new URL('../imgproc-worker.js', import.meta.url), {
+  type: 'module',
+});
+worker.addEventListener('message', (e) => console.log('worker:', e.data));
+worker.addEventListener('error', (e) =>
+  console.error('worker error:', e.message),
+);
+worker.postMessage({ type: 'init' });
+setTimeout(() => worker.postMessage({ type: 'ping' }), 0);
+
 try {
   const mod = await import('../pkg/imgproc_wasm.js');
   await mod.default();
