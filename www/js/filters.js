@@ -1,6 +1,10 @@
 import { update_compare } from './compare.js';
 import { ctx, dom } from './dom.js';
 import { PARAM_RANGES, runtime, state } from './state.js';
+import { compute_in_worker } from './worker-client.js';
+
+let requestSeq = 0; // compteur d'ancienneté
+let lastApplied = 0;
 
 export function reset_slider(message = 'Paramètre (en fonction du filtre)') {
   dom.paramSlider.disabled = true;
@@ -64,15 +68,33 @@ function compute_filtered() {
   return { filtered, width: dom.canvas.width, height: dom.canvas.height };
 }
 
-export function apply_current_filter() {
+export async function apply_current_filter() {
   if (!state.originalData || !state.currentFilter) {
     return;
   }
 
-  const { filtered, width, height } = compute_filtered();
+  const id = ++requestSeq;
+  const { width, height } = dom.canvas;
+
+  const range = PARAM_RANGES[state.currentFilter];
+  const param = range ? Number(dom.paramSlider.value) : 0;
+
+  const msg = await compute_in_worker(
+    state.currentFilter,
+    new Uint8Array(state.originalData.data),
+    width,
+    height,
+    param,
+  );
+
+  if (id <= lastApplied) {
+    return; // une requête plus récente a déjà tranché
+  }
+
+  lastApplied = id;
 
   ctx.putImageData(
-    new ImageData(new Uint8ClampedArray(filtered), width, height),
+    new ImageData(new Uint8ClampedArray(msg.data), msg.width, msg.height),
     0,
     0,
   );
