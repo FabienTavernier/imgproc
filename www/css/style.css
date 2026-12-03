@@ -265,6 +265,36 @@ label {
   background: var(--surface);
 }
 
+.drop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.webcam-dialog {
+  background: var(--accent);
+  border: 0;
+  border-radius: 12px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.webcam-dialog video {
+  width: 100%;
+  max-width: 640px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.webcam-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
 .range-field {
   display: grid;
   gap: 8px;

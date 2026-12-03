@@ -5,8 +5,8 @@ import { setup_export } from './export.js';
 import { setup_filters } from './filters.js';
 import { setup_loader } from './loader.js';
 import { runtime } from './state.js';
-
 import { report_module_failure, run_tests } from './tests.js';
+import { setup_webcam } from './webcam.js';
 
 try {
   const mod = await import('../pkg/imgproc_wasm.js');
@@ -33,5 +33,6 @@ setup_filters();
 setup_loader();
 setup_benchmark();
 setup_export();
+setup_webcam();
 
 run_tests();

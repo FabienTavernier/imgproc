@@ -67,8 +67,15 @@
         <h2>L'image</h2>
         <div id="drop-zone" class="drop-zone">
           <p>Déposez une image ici ou choisissez un fichier :</p>
-          <input type="file" name="file" id="file-input" accept="image/*">
-          <p id="image-error" class="input-error" role="alert" hidden></p>
+          
+          <div class="drop-actions">
+            <div>
+              <input type="file" name="file" id="file-input" accept="image/*">
+              <p id="image-error" class="input-error" role="alert" hidden></p>
+            </div>
+
+            <button type="button" id="btn-webcam">Webcam</button>
+          </div>
         </div>
 
         <div id="compare" class="compare">
@@ -189,6 +196,17 @@
           </div>
         </div>
       </aside>
+
+      <dialog id="webcam-dialog" class="webcam-dialog">
+        <video id="webcam-video" autoplay playsinline muted></video>
+
+        <p id="webcam-status" role="status"></p>
+        
+        <div class="webcam-actions">
+          <button id="btn-capture" type="button">Capturer</button>
+          <button id="btn-cancel-webcam" type="button">Annuler</button>
+        </div>
+      </dialog>
     </main>
 
     <footer>

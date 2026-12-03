@@ -10,6 +10,12 @@ export const dom = {
   fileInput: $('file-input'),
   dropZone: $('drop-zone'),
 
+  btnWebcam: $('btn-webcam'),
+  dialog: $('webcam-dialog'),
+  video: $('webcam-video'),
+  status: $('webcam-status'),
+  btnCapture: $('btn-capture'),
+
   btnDownload: $('btn-download'),
   paramSlider: $('range-input'),
   paramLabel: document.querySelector("label[for='range-input']"),
