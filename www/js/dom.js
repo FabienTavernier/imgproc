@@ -22,5 +22,5 @@ export const dom = {
   benchmarkStatus: $('benchmark-status'),
 };
 
-export const ctx = dom.canvas.getContext('2d');
+export const ctx = dom.canvas.getContext('2d', { willReadFrequently: true });
 export const ctxOriginal = dom.canvasOriginal.getContext('2d');
