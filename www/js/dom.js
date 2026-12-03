@@ -13,8 +13,9 @@ export const dom = {
   btnWebcam: $('btn-webcam'),
   dialog: $('webcam-dialog'),
   video: $('webcam-video'),
-  status: $('webcam-status'),
+  webcamStatus: $('webcam-status'),
   btnCapture: $('btn-capture'),
+  btnCancel: $('btn-cancel-webcam'),
 
   btnDownload: $('btn-download'),
   paramSlider: $('range-input'),

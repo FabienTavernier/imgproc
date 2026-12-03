@@ -18,6 +18,41 @@ function fit_dimensions(width, height) {
   };
 }
 
+function show_image_error(message) {
+  dom.fileInput.classList.add('is-invalid');
+
+  dom.imageError.textContent = message;
+  dom.imageError.hidden = false;
+}
+
+export function install_original(source, naturalWidth, naturalHeight) {
+  const { width, height } = fit_dimensions(naturalWidth, naturalHeight);
+
+  dom.canvas.width = width;
+  dom.canvas.height = height;
+  dom.canvasOriginal.width = width;
+  dom.canvasOriginal.height = height;
+
+  ctx.drawImage(source, 0, 0, width, height);
+  ctxOriginal.drawImage(source, 0, 0, width, height);
+
+  state.originalData = ctx.getImageData(0, 0, width, height);
+
+  // Réinitialiser les contrôles
+  state.currentFilter = null;
+  dom.controls.forEach((b) => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+
+  dom.btnDownload.disabled = true;
+  reset_compare_visibility();
+  reset_benchmark_ui();
+  reset_slider();
+
+  return { width, height };
+}
+
 export async function load_image(file) {
   dom.fileInput.classList.remove('is-invalid');
 
@@ -25,11 +60,7 @@ export async function load_image(file) {
   dom.imageError.textContent = '';
 
   if (!file.type.startsWith('image/')) {
-    dom.fileInput.classList.add('is-invalid');
-
-    dom.imageError.textContent = "Le fichier sélectionné n'est pas une image.";
-    dom.imageError.hidden = false;
-
+    show_image_error("Le fichier sélectionné n'est pas une image.");
     return;
   }
 
@@ -37,43 +68,20 @@ export async function load_image(file) {
   try {
     bitmap = await createImageBitmap(file);
 
-    const { width, height } = fit_dimensions(bitmap.width, bitmap.height);
-
-    dom.canvas.width = width;
-    dom.canvas.height = height;
-    dom.canvasOriginal.width = width;
-    dom.canvasOriginal.height = height;
-
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    ctxOriginal.drawImage(bitmap, 0, 0, width, height);
-
-    state.originalData = ctx.getImageData(
-      0,
-      0,
-      dom.canvas.width,
-      dom.canvas.height,
+    const { width, height } = install_original(
+      bitmap,
+      bitmap.width,
+      bitmap.height,
     );
 
-    // Réinitialiser les contrôles
-    state.currentFilter = null;
-    dom.controls.forEach((b) => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
+    dom.imageError.hidden = true;
 
-    dom.btnDownload.disabled = true;
-    reset_compare_visibility();
-    reset_benchmark_ui();
-
-    reset_slider();
+    return { width, height };
   } catch (error) {
     console.error("Impossible de charger l'image :", error);
-
-    dom.fileInput.classList.add('is-invalid');
-
-    dom.imageError.textContent =
-      'Impossible de charger cette image. Vérifiez que le fichier est valide.';
-    dom.imageError.hidden = false;
+    show_image_error(
+      'Impossible de charger cette image. Vérifiez que le fichier est valide.',
+    );
   } finally {
     bitmap?.close();
   }
