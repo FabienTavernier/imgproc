@@ -16,17 +16,22 @@ export function reset_compare_visibility() {
 
 export function setup_compare() {
   // Slider drag
-  dom.divider.addEventListener('pointerdown', (event) => {
-    dom.divider.setPointerCapture(event.pointerId);
+  dom.compare.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    dom.compare.setPointerCapture(event.pointerId);
+
+    // Clic hors poignée
+    if (!event.target.closest('.compare-divider')) {
+      jump_to_pointer_position(event);
+    }
   });
 
-  dom.divider.addEventListener('pointermove', (event) => {
-    if (!dom.divider.hasPointerCapture(event.pointerId)) {
+  dom.compare.addEventListener('pointermove', (event) => {
+    if (!dom.compare.hasPointerCapture(event.pointerId)) {
       return;
     }
 
-    const rect = dom.canvas.getBoundingClientRect();
-    update_compare(((event.clientX - rect.left) / rect.width) * 100);
+    jump_to_pointer_position(event);
   });
 
   // Clavier
@@ -47,4 +52,9 @@ export function setup_compare() {
       update_compare(state.comparePct + step);
     }
   });
+}
+
+function jump_to_pointer_position(event) {
+  const rect = dom.canvas.getBoundingClientRect();
+  update_compare(((event.clientX - rect.left) / rect.width) * 100);
 }
