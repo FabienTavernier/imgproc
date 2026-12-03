@@ -14,6 +14,7 @@ export const dom = {
   dialog: $('webcam-dialog'),
   video: $('webcam-video'),
   webcamStatus: $('webcam-status'),
+  btnMirror: $('btn-mirror'),
   btnCapture: $('btn-capture'),
   btnCancel: $('btn-cancel-webcam'),
 

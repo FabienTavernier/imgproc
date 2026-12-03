@@ -288,11 +288,19 @@ label {
   background: var(--surface);
 }
 
+.webcam-dialog video.mirrored {
+  transform: scaleX(-1);
+}
+
 .webcam-actions {
   display: flex;
   gap: 0.5rem;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: 0.6rem;
+}
+
+.webcam-mirror {
+  background: var(--accent-hover);
 }
 
 .range-field {

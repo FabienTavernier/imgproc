@@ -25,7 +25,26 @@ function show_image_error(message) {
   dom.imageError.hidden = false;
 }
 
-export function install_original(source, naturalWidth, naturalHeight) {
+function draw_source(ctx, source, width, height, flipHorizontal) {
+  if (!flipHorizontal) {
+    ctx.drawImage(source, 0, 0, width, height);
+    return;
+  }
+
+  // Miroir horizontal : origine à droite, échelle X inversée
+  ctx.save();
+  ctx.translate(width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(source, 0, 0, width, height);
+  ctx.restore();
+}
+
+export function install_original(
+  source,
+  naturalWidth,
+  naturalHeight,
+  { flipHorizontal = false } = {},
+) {
   const { width, height } = fit_dimensions(naturalWidth, naturalHeight);
 
   dom.canvas.width = width;
@@ -33,8 +52,8 @@ export function install_original(source, naturalWidth, naturalHeight) {
   dom.canvasOriginal.width = width;
   dom.canvasOriginal.height = height;
 
-  ctx.drawImage(source, 0, 0, width, height);
-  ctxOriginal.drawImage(source, 0, 0, width, height);
+  draw_source(ctx, source, width, height, flipHorizontal);
+  draw_source(ctxOriginal, source, width, height, flipHorizontal);
 
   state.originalData = ctx.getImageData(0, 0, width, height);
 

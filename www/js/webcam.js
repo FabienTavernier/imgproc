@@ -2,6 +2,15 @@ import { dom } from './dom.js';
 import { install_original } from './loader.js';
 
 let stream = null;
+let mirror = false;
+
+function set_mirror(on) {
+  mirror = on;
+  dom.video.classList.toggle('mirrored', on);
+  dom.btnMirror.setAttribute('aria-pressed', String(on));
+}
+
+dom.btnMirror.addEventListener('click', () => set_mirror(!mirror));
 
 function stop_stream() {
   stream?.getTracks().forEach((track) => {
@@ -16,6 +25,7 @@ export function setup_webcam() {
   dom.btnWebcam.addEventListener('click', async () => {
     dom.webcamStatus.textContent = '';
     dom.btnCapture.disabled = true;
+    set_mirror(mirror);
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -42,7 +52,9 @@ export function setup_webcam() {
       return;
     }
 
-    install_original(dom.video, dom.video.videoWidth, dom.video.videoHeight);
+    install_original(dom.video, dom.video.videoWidth, dom.video.videoHeight, {
+      flipHorizontal: mirror,
+    });
     dom.dialog.close();
   });
 

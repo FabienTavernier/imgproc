@@ -203,8 +203,19 @@
         <p id="webcam-status" role="status"></p>
 
         <div class="webcam-actions">
-          <button id="btn-capture" type="button">Capturer</button>
-          <button id="btn-cancel-webcam" type="button">Annuler</button>
+          <button
+            id="btn-mirror"
+            class="webcam-mirror"
+            type="button"
+            aria-pressed="false"
+          >
+            Mode Miroir
+          </button>
+
+          <div>
+            <button id="btn-capture" type="button">Capturer</button>
+            <button id="btn-cancel-webcam" type="button">Annuler</button>
+          </div>
         </div>
       </dialog>
     </main>
