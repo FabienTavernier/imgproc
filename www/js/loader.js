@@ -2,7 +2,21 @@ import { reset_benchmark_ui } from './benchmark.js';
 import { reset_compare_visibility } from './compare.js';
 import { ctx, ctxOriginal, dom } from './dom.js';
 import { reset_slider } from './filters.js';
-import { state } from './state.js';
+import { MAX_DIMENSION, state } from './state.js';
+
+function fit_dimensions(width, height) {
+  const longest = Math.max(width, height);
+  if (longest <= MAX_DIMENSION) {
+    return { width, height };
+  }
+
+  const scale = MAX_DIMENSION / longest;
+
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
 
 export async function load_image(file) {
   dom.fileInput.classList.remove('is-invalid');
@@ -23,13 +37,15 @@ export async function load_image(file) {
   try {
     bitmap = await createImageBitmap(file);
 
-    dom.canvas.width = bitmap.width;
-    dom.canvas.height = bitmap.height;
-    dom.canvasOriginal.width = bitmap.width;
-    dom.canvasOriginal.height = bitmap.height;
+    const { width, height } = fit_dimensions(bitmap.width, bitmap.height);
 
-    ctx.drawImage(bitmap, 0, 0);
-    ctxOriginal.drawImage(bitmap, 0, 0);
+    dom.canvas.width = width;
+    dom.canvas.height = height;
+    dom.canvasOriginal.width = width;
+    dom.canvasOriginal.height = height;
+
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    ctxOriginal.drawImage(bitmap, 0, 0, width, height);
 
     state.originalData = ctx.getImageData(
       0,
