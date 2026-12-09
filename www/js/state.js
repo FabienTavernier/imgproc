@@ -6,6 +6,8 @@
 export const state = {
   originalData: null,
   currentFilter: null,
+  filterChain: [],
+  selectedFilterId: null,
   comparePct: 50,
 };
 

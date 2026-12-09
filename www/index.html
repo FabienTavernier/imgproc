@@ -27,7 +27,7 @@
         <span class="badge"
           >filtres : gray · invert · sobel · pixelate · blur</span
         >
-        <span class="badge">bundle : 3,1 Kio</span>
+        <span class="badge">bundle&nbsp;: 26,9&nbsp;Kio</span>
       </div>
     </header>
 
@@ -104,27 +104,35 @@
 
         <nav id="controls" class="controls">
           <div class="controls-filters">
-            <button type="button" data-filter="gray" aria-pressed="false">
+            <button type="button" data-filter="gray" disabled>
               Niveau de gris
             </button>
-            <button type="button" data-filter="invert" aria-pressed="false">
+            <button type="button" data-filter="invert" disabled>
               Inversion
             </button>
-            <button type="button" data-filter="sobel" aria-pressed="false">
-              Sobel
-            </button>
-            <button type="button" data-filter="pixelate" aria-pressed="false">
+            <button type="button" data-filter="sobel" disabled>Sobel</button>
+            <button type="button" data-filter="pixelate" disabled>
               Pixellisation
             </button>
-            <button type="button" data-filter="blur" aria-pressed="false">
-              Flou
-            </button>
+            <button type="button" data-filter="blur" disabled>Flou</button>
           </div>
 
           <button type="button" id="btn-download" class="download" disabled>
             Télécharger en PNG
           </button>
         </nav>
+
+        <div class="filter-chain-panel">
+          <h3>Chaîne de filtres</h3>
+          <p id="filter-chain-empty">
+            Ajoutez des filtres pour composer le rendu.
+          </p>
+          <ol
+            id="filter-chain"
+            class="filter-chain"
+            aria-label="Filtres appliqués dans l'ordre"
+          ></ol>
+        </div>
 
         <div class="range-field">
           <div class="range-head">
@@ -149,7 +157,7 @@
         <h2>Benchmark Sobel</h2>
         <div class="card">
           <p>
-            Compare le temps de traitement Rust/WASM et JavaScript sur la même
+            Comparez le temps de traitement Rust/WASM et JavaScript sur la même
             image et le même seuil.
           </p>
           <button
@@ -171,7 +179,7 @@
             </div>
           </div>
           <p id="benchmark-status" class="benchmark-status" role="status">
-            Charge une image pour lancer le benchmark.
+            Chargez une image pour lancer le benchmark.
           </p>
         </div>
       </section>

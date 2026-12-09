@@ -192,6 +192,30 @@ ol li {
   flex-wrap: wrap;
 }
 
+.filter-chain-panel {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.filter-chain-panel h3 {
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.filter-chain-panel p {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.filter-chain {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
 button,
 input::file-selector-button {
   background: var(--surface);
@@ -231,7 +255,7 @@ button.download:hover:not(:disabled),
   color: var(--surface);
 }
 
-button.download:disabled,
+button:disabled,
 .benchmark-button:disabled {
   cursor: default;
   opacity: 0.4;

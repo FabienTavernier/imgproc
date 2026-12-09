@@ -6,6 +6,7 @@ import { compute_in_worker } from './worker-client.js';
 let requestSeq = 0; // compteur d'ancienneté des requêtes
 let lastApplied = 0; // id de la dernière requête réellement affichée
 let workerBroken = false; // repli synchrone si le worker est indisponible
+let nextFilterId = 0;
 
 export function reset_slider(message = 'Paramètre (en fonction du filtre)') {
   dom.paramSlider.disabled = true;
@@ -30,8 +31,13 @@ function update_slider() {
   dom.paramOutput.textContent = dom.paramSlider.value;
 }
 
+function selected_step() {
+  return state.filterChain.find((step) => step.id === state.selectedFilterId);
+}
+
 function configure_slider() {
-  const range = PARAM_RANGES[state.currentFilter];
+  const step = selected_step();
+  const range = step && PARAM_RANGES[step.filter];
 
   if (!range) {
     reset_slider('Pas de paramètre disponible');
@@ -41,7 +47,7 @@ function configure_slider() {
   dom.paramSlider.disabled = false;
   dom.paramSlider.min = range.min;
   dom.paramSlider.max = range.max;
-  dom.paramSlider.value = range.value;
+  dom.paramSlider.value = step.param;
 
   if (dom.paramLabel) {
     dom.paramLabel.textContent = range.label;
@@ -51,16 +57,58 @@ function configure_slider() {
     dom.paramOutput.textContent = dom.paramSlider.value;
   }
 
+  state.currentFilter = step.filter;
   update_slider();
 }
 
-function current_filters() {
-  return [{ filter: state.currentFilter, param: current_param() }];
+function current_param() {
+  const step = selected_step();
+  return step && PARAM_RANGES[step.filter] ? Number(dom.paramSlider.value) : 0;
 }
 
-function current_param() {
-  const range = PARAM_RANGES[state.currentFilter];
-  return range ? Number(dom.paramSlider.value) : 0;
+function filter_label(filter) {
+  return (
+    dom.controls
+      .find((btn) => btn.dataset.filter === filter)
+      ?.textContent.trim() ?? filter
+  );
+}
+
+export function render_chain() {
+  dom.filterChain.replaceChildren();
+
+  state.filterChain.forEach((step, index) => {
+    const suffix = PARAM_RANGES[step.filter] ? ` : ${step.param}` : '';
+
+    const item = document.createElement('li');
+    item.className = 'filter-step';
+    item.classList.toggle('is-disabled', !step.enabled);
+    item.dataset.stepId = String(step.id);
+    item.textContent = `${index + 1}. ${filter_label(step.filter)}${suffix}`;
+
+    dom.filterChain.append(item);
+  });
+
+  dom.filterChainEmpty.hidden = state.filterChain.length > 0;
+  dom.btnDownload.disabled = state.filterChain.length === 0;
+}
+
+function add_filter(filter) {
+  const step = {
+    id: ++nextFilterId,
+    filter,
+    param: PARAM_RANGES[filter]?.value ?? 0,
+    enabled: true,
+  };
+
+  state.filterChain.push(step);
+  state.selectedFilterId = step.id;
+  state.currentFilter = step.filter;
+
+  render_chain();
+  configure_slider();
+  dom.compare.classList.add('enabled');
+  apply_current_filter();
 }
 
 function display_filtered(filtered, width, height) {
@@ -72,13 +120,13 @@ function display_filtered(filtered, width, height) {
 }
 
 function apply_sync() {
-  const filters = current_filters();
-  const names = filters.map(({ filter }) => filter).join(',');
-  const params = new Float64Array(filters.map(({ param }) => param));
+  const filters = state.filterChain
+    .filter((step) => step.enabled)
+    .map((step) => ({ ...step }));
 
   const filtered = runtime.apply_filters(
-    names,
-    params,
+    filters.map((step) => step.filter).join(','),
+    new Float64Array(filters.map((step) => step.param)),
     new Uint8Array(state.originalData.data),
     dom.canvas.width,
     dom.canvas.height,
@@ -88,7 +136,23 @@ function apply_sync() {
 }
 
 export async function apply_current_filter() {
-  if (!state.originalData || !state.currentFilter) {
+  if (!state.originalData) {
+    return;
+  }
+
+  if (state.filterChain.length === 0) {
+    requestSeq += 1;
+    lastApplied = requestSeq;
+
+    display_filtered(
+      state.originalData.data,
+      dom.canvas.width,
+      dom.canvas.height,
+    );
+
+    dom.compare.classList.remove('enabled');
+    dom.btnDownload.disabled = true;
+
     return;
   }
 
@@ -97,12 +161,16 @@ export async function apply_current_filter() {
     return;
   }
 
+  const filters = state.filterChain
+    .filter((step) => step.enabled)
+    .map((step) => ({ ...step }));
+
   const id = ++requestSeq;
   const { width, height } = dom.canvas;
 
   try {
     const msg = await compute_in_worker(
-      current_filters(),
+      filters,
       new Uint8Array(state.originalData.data),
       width,
       height,
@@ -124,27 +192,25 @@ export async function apply_current_filter() {
 
 export function setup_filters() {
   dom.controls.forEach((btn) => {
+    btn.setAttribute(
+      'aria-label',
+      `Ajouter ${btn.textContent.trim()} à la chaîne`,
+    );
+
     btn.addEventListener('click', () => {
-      dom.controls.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-pressed', active);
-      });
-
-      state.currentFilter = btn.dataset.filter;
-      configure_slider();
-      apply_current_filter();
-
-      // Afficher le comparateur
-      dom.compare.classList.add('enabled');
-
-      // Activer le bouton de téléchargement
-      dom.btnDownload.disabled = false;
+      add_filter(btn.dataset.filter);
     });
   });
 
   dom.paramSlider.addEventListener('input', () => {
     update_slider();
+
+    const step = selected_step();
+    if (step) {
+      step.param = current_param();
+      render_chain();
+    }
+
     apply_current_filter();
   });
 }

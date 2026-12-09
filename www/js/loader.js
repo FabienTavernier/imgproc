@@ -1,7 +1,7 @@
 import { reset_benchmark_ui } from './benchmark.js';
 import { reset_compare_visibility } from './compare.js';
 import { ctx, ctxOriginal, dom } from './dom.js';
-import { reset_slider } from './filters.js';
+import { render_chain, reset_slider } from './filters.js';
 import { MAX_DIMENSION, state } from './state.js';
 
 function fit_dimensions(width, height) {
@@ -59,15 +59,17 @@ export function install_original(
 
   // Réinitialiser les contrôles
   state.currentFilter = null;
+  state.filterChain = [];
+  state.selectedFilterId = null;
   dom.controls.forEach((b) => {
-    b.classList.remove('active');
-    b.setAttribute('aria-pressed', 'false');
+    b.disabled = false;
   });
 
   dom.btnDownload.disabled = true;
   reset_compare_visibility();
   reset_benchmark_ui();
   reset_slider();
+  render_chain();
 
   return { width, height };
 }

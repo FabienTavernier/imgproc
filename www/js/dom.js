@@ -19,6 +19,8 @@ export const dom = {
   btnCancel: $('btn-cancel-webcam'),
 
   btnDownload: $('btn-download'),
+  filterChain: $('filter-chain'),
+  filterChainEmpty: $('filter-chain-empty'),
   paramSlider: $('range-input'),
   paramLabel: document.querySelector("label[for='range-input']"),
   paramOutput: document.querySelector("output[for='range-input']"),
