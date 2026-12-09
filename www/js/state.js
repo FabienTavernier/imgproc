@@ -11,6 +11,7 @@ export const state = {
 
 export const runtime = {
   apply_filter: null,
+  apply_filters: null,
 };
 
 export const PARAM_RANGES = {

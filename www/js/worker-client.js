@@ -111,7 +111,7 @@ function ensure_ready() {
   return readyPromise;
 }
 
-export async function compute_in_worker(filter, data, width, height, param) {
+export async function compute_in_worker(filters, data, width, height) {
   await ensure_ready();
 
   const id = ++nextId;
@@ -121,7 +121,7 @@ export async function compute_in_worker(filter, data, width, height, param) {
 
     try {
       worker.postMessage(
-        { type: 'filter', id, filter, data, width, height, param },
+        { type: 'filter', id, filters, data, width, height },
         [data.buffer], // transfert : zéro copie à l'aller
       );
     } catch (error) {

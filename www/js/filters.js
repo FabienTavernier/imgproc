@@ -54,6 +54,10 @@ function configure_slider() {
   update_slider();
 }
 
+function current_filters() {
+  return [{ filter: state.currentFilter, param: current_param() }];
+}
+
 function current_param() {
   const range = PARAM_RANGES[state.currentFilter];
   return range ? Number(dom.paramSlider.value) : 0;
@@ -68,12 +72,16 @@ function display_filtered(filtered, width, height) {
 }
 
 function apply_sync() {
-  const filtered = runtime.apply_filter(
-    state.currentFilter,
+  const filters = current_filters();
+  const names = filters.map(({ filter }) => filter).join(',');
+  const params = new Float64Array(filters.map(({ param }) => param));
+
+  const filtered = runtime.apply_filters(
+    names,
+    params,
     new Uint8Array(state.originalData.data),
     dom.canvas.width,
     dom.canvas.height,
-    current_param(),
   );
 
   display_filtered(filtered, dom.canvas.width, dom.canvas.height);
@@ -90,16 +98,14 @@ export async function apply_current_filter() {
   }
 
   const id = ++requestSeq;
-  const param = current_param();
   const { width, height } = dom.canvas;
 
   try {
     const msg = await compute_in_worker(
-      state.currentFilter,
+      current_filters(),
       new Uint8Array(state.originalData.data),
       width,
       height,
-      param,
     );
 
     if (id <= lastApplied) {

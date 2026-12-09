@@ -1,4 +1,4 @@
-let apply_filter = null;
+let apply_filters = null;
 
 self.onmessage = async (event) => {
   const { type } = event.data;
@@ -8,7 +8,11 @@ self.onmessage = async (event) => {
       const mod = await import('./pkg/imgproc_wasm.js');
       await mod.default();
 
-      apply_filter = mod.apply_filter;
+      apply_filters = mod.apply_filters;
+
+      if (typeof apply_filters !== 'function') {
+        throw new Error("export 'apply_filters' absent du module");
+      }
 
       self.postMessage({ type: 'ready' });
     } catch (e) {
@@ -18,7 +22,7 @@ self.onmessage = async (event) => {
   }
 
   if (type === 'filter') {
-    if (!apply_filter) {
+    if (!apply_filters) {
       self.postMessage({
         type: 'error',
         id: event.data.id,
@@ -28,10 +32,12 @@ self.onmessage = async (event) => {
       return;
     }
 
-    const { id, filter, data, width, height, param } = event.data;
+    const { id, filters, data, width, height } = event.data;
 
     try {
-      const out = apply_filter(filter, data, width, height, param);
+      const names = filters.map(({ filter }) => filter).join(',');
+      const params = new Float64Array(filters.map(({ param }) => param));
+      const out = apply_filters(names, params, data, width, height);
       const copy = new Uint8Array(out); // copie hors mémoire WASM
 
       self.postMessage(
