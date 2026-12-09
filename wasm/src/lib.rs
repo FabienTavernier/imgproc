@@ -83,3 +83,49 @@ pub fn apply_filter(
 
     Ok(img.into_raw())
 }
+
+/// Applique une chaîne de filtres sur un buffer RGBA plat.
+///
+/// `filters` contient les noms séparés par des virgules et `params` le
+/// paramètre correspondant à chaque filtre. Une chaîne vide retourne l'image
+/// sans modification.
+#[wasm_bindgen]
+pub fn apply_filters(
+    filters: &str,
+    params: &[f64],
+    data: &[u8],
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, JsValue> {
+    console_error_panic_hook::set_once();
+
+    let filters = if filters.is_empty() {
+        Vec::new()
+    } else {
+        filters.split(',').collect()
+    };
+
+    if params.len() != filters.len() {
+        return Err(JsValue::from_str(&format!(
+            "{} paramètres reçus pour {} filtres",
+            params.len(),
+            filters.len(),
+        )));
+    }
+
+    for filter in &filters {
+        if !imgproc_core::is_valid(filter) {
+            return Err(JsValue::from_str(&format!("filtre inconnu : '{filter}'")));
+        }
+    }
+
+    let mut img = img_from_raw(data, width, height).map_err(|e| JsValue::from_str(&e))?;
+
+    for (filter, param) in filters.into_iter().zip(params) {
+        let opts = opts_from_param(filter, *param).map_err(|e| JsValue::from_str(&e))?;
+
+        imgproc_core::apply(filter, &mut img, &opts);
+    }
+
+    Ok(img.into_raw())
+}
