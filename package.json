@@ -7,13 +7,15 @@
   "scripts": {
     "build:wasm": "wasm-pack build wasm --target web --out-dir ../www/pkg",
     "dev": "python -m http.server 8000 --directory www",
-    "lint": "biome check www",
-    "lint:fix": "biome check --write www",
-    "format": "biome format --write www"
+    "lint": "biome check www tests",
+    "lint:fix": "biome check --write www tests",
+    "format": "biome format --write www tests",
+    "test:e2e": "playwright test"
   },
   "packageManager": "pnpm@10.15.1",
   "license": "MIT",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9"
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "^1.65.2"
   }
 }
