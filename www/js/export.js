@@ -3,8 +3,12 @@ import { PARAM_RANGES, state } from './state.js';
 
 export function setup_export() {
   dom.btnDownload.addEventListener('click', () => {
-    const range = PARAM_RANGES[state.currentFilter];
-    const parameterSuffix = range ? `-${dom.paramSlider.value}` : '';
+    const filterSuffix = state.filterChain
+      .map((step) => {
+        const parameter = PARAM_RANGES[step.filter] ? `-${step.param}` : '';
+        return `${step.filter}${parameter}${step.enabled ? '' : '-off'}`;
+      })
+      .join('-');
 
     dom.canvas.toBlob((blob) => {
       if (!blob) {
@@ -17,7 +21,7 @@ export function setup_export() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `imgproc-${state.currentFilter}${parameterSuffix}.png`;
+      link.download = `imgproc-${filterSuffix}.png`;
       link.click();
 
       setTimeout(() => URL.revokeObjectURL(url), 1000);
