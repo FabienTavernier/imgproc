@@ -93,7 +93,15 @@ export function render_chain() {
     );
     select.dataset.action = 'select';
 
-    // TODO: activer/désactiver, déplacer, supprimer
+    const toggle = node.querySelector('.filter-step-toggle');
+    toggle.textContent = step.enabled ? 'Désactiver' : 'Activer';
+    toggle.setAttribute(
+      'aria-label',
+      `${toggle.textContent} ${filter_label(step.filter)}`,
+    );
+    toggle.dataset.action = 'toggle';
+
+    // TODO: déplacer, supprimer
 
     dom.filterChain.append(node);
   });
@@ -236,6 +244,12 @@ export function setup_filters() {
 
         configure_slider();
         render_chain();
+        break;
+      case 'toggle':
+        step.enabled = !step.enabled;
+
+        render_chain();
+        apply_current_filter();
         break;
     }
   });
