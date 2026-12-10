@@ -78,15 +78,24 @@ export function render_chain() {
   dom.filterChain.replaceChildren();
 
   state.filterChain.forEach((step, index) => {
+    const node = dom.stepTemplate.content.cloneNode(true);
     const suffix = PARAM_RANGES[step.filter] ? ` : ${step.param}` : '';
 
-    const item = document.createElement('li');
-    item.className = 'filter-step';
+    const item = node.querySelector('li');
     item.classList.toggle('is-disabled', !step.enabled);
     item.dataset.stepId = String(step.id);
-    item.textContent = `${index + 1}. ${filter_label(step.filter)}${suffix}`;
 
-    dom.filterChain.append(item);
+    const select = node.querySelector('.filter-step-select');
+    select.textContent = `${index + 1}. ${filter_label(step.filter)}${suffix}`;
+    select.setAttribute(
+      'aria-pressed',
+      String(step.id === state.selectedFilterId),
+    );
+    select.dataset.action = 'select';
+
+    // TODO: activer/désactiver, déplacer, supprimer
+
+    dom.filterChain.append(node);
   });
 
   dom.filterChainEmpty.hidden = state.filterChain.length > 0;
@@ -200,6 +209,35 @@ export function setup_filters() {
     btn.addEventListener('click', () => {
       add_filter(btn.dataset.filter);
     });
+  });
+
+  dom.filterChain.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-action]');
+    const item = action?.closest('[data-step-id]');
+
+    if (!action || !item) {
+      return;
+    }
+
+    const index = state.filterChain.findIndex(
+      (step) => String(step.id) === item.dataset.stepId,
+    );
+
+    if (index < 0) {
+      return;
+    }
+
+    const step = state.filterChain[index];
+
+    switch (action.dataset.action) {
+      case 'select':
+        state.selectedFilterId = step.id;
+        state.currentFilter = step.filter;
+
+        configure_slider();
+        render_chain();
+        break;
+    }
   });
 
   dom.paramSlider.addEventListener('input', () => {

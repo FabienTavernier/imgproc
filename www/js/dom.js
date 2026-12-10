@@ -21,6 +21,7 @@ export const dom = {
   btnDownload: $('btn-download'),
   filterChain: $('filter-chain'),
   filterChainEmpty: $('filter-chain-empty'),
+  stepTemplate: $('filter-step-tpl'),
   paramSlider: $('range-input'),
   paramLabel: document.querySelector("label[for='range-input']"),
   paramOutput: document.querySelector("output[for='range-input']"),

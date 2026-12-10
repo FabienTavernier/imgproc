@@ -216,6 +216,15 @@ ol li {
   list-style: none;
 }
 
+.filter-step-select[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.filter-step button {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+}
+
 button,
 input::file-selector-button {
   background: var(--surface);
