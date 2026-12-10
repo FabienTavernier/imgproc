@@ -101,7 +101,11 @@ export function render_chain() {
     );
     toggle.dataset.action = 'toggle';
 
-    // TODO: déplacer, supprimer
+    const remove = node.querySelector('.filter-step-remove');
+    remove.setAttribute('aria-label', `Supprimer ${filter_label(step.filter)}`);
+    remove.dataset.action = 'remove';
+
+    // TODO: déplacer
 
     dom.filterChain.append(node);
   });
@@ -247,6 +251,21 @@ export function setup_filters() {
         break;
       case 'toggle':
         step.enabled = !step.enabled;
+
+        render_chain();
+        apply_current_filter();
+        break;
+      case 'remove':
+        state.filterChain.splice(index, 1);
+
+        if (step.id === state.selectedFilterId) {
+          const next =
+            state.filterChain[Math.min(index, state.filterChain.length - 1)];
+          state.selectedFilterId = next?.id ?? null;
+          state.currentFilter = next?.filter ?? null;
+
+          configure_slider();
+        }
 
         render_chain();
         apply_current_filter();
