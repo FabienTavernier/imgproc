@@ -12,12 +12,7 @@ try {
   const mod = await import('../pkg/imgproc_wasm.js');
   await mod.default();
 
-  runtime.apply_filter = mod.apply_filter;
   runtime.apply_filters = mod.apply_filters;
-
-  if (typeof runtime.apply_filter !== 'function') {
-    throw new Error("export 'apply_filter' absent du module");
-  }
 
   if (typeof runtime.apply_filters !== 'function') {
     throw new Error("export 'apply_filters' absent du module");

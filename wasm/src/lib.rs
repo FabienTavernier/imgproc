@@ -57,33 +57,6 @@ fn opts_from_param(filter: &str, param: f64) -> Result<FilterOptions, String> {
     Ok(opts)
 }
 
-/// Applique un filtre sur un buffer RGBA plat.
-///
-/// `filter` : "gray" | "invert" | "sobel" | "pixelate" | "blur"
-/// `data`   : pixels RGBA, 4 octets par pixel, ordre ligne par ligne
-/// `param`  : le paramètre du filtre (seuil / bloc / rayon) — 0 si sans objet
-#[wasm_bindgen] // permet d'être accessible côté JS
-pub fn apply_filter(
-    filter: &str,
-    data: &[u8],
-    width: u32,
-    height: u32,
-    param: f64,
-) -> Result<Vec<u8>, JsValue> {
-    console_error_panic_hook::set_once();
-
-    if !imgproc_core::is_valid(filter) {
-        return Err(JsValue::from_str(&format!("filtre inconnu : '{filter}'")));
-    }
-
-    let mut img = img_from_raw(data, width, height).map_err(|e| JsValue::from_str(&e))?;
-    let opts = opts_from_param(filter, param).map_err(|e| JsValue::from_str(&e))?;
-
-    imgproc_core::apply(filter, &mut img, &opts);
-
-    Ok(img.into_raw())
-}
-
 /// Applique une chaîne de filtres sur un buffer RGBA plat.
 ///
 /// `filters` contient les noms séparés par des virgules et `params` le

@@ -1,6 +1,6 @@
 // État partagé.
 //
-// `runtime.apply_filter` est rempli par main.js après le
+// `runtime.apply_filters` est rempli par main.js après le
 // chargement du WASM ; les autres modules le lisent via ce module.
 
 export const state = {
@@ -12,7 +12,6 @@ export const state = {
 };
 
 export const runtime = {
-  apply_filter: null,
   apply_filters: null,
 };
 

@@ -100,12 +100,12 @@ async function run_sobel_benchmark() {
 
   try {
     const run_rust = () =>
-      runtime.apply_filter(
+      runtime.apply_filters(
         'sobel',
+        new Float64Array([threshold]),
         state.originalData.data,
         dom.canvas.width,
         dom.canvas.height,
-        threshold,
       );
     const run_js = () =>
       apply_sobel_js(
