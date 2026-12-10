@@ -91,7 +91,6 @@ export function render_chain() {
       'aria-pressed',
       String(step.id === state.selectedFilterId),
     );
-    select.dataset.action = 'select';
 
     const toggle = node.querySelector('.filter-step-toggle');
     toggle.textContent = step.enabled ? 'Désactiver' : 'Activer';
@@ -99,13 +98,17 @@ export function render_chain() {
       'aria-label',
       `${toggle.textContent} ${filter_label(step.filter)}`,
     );
-    toggle.dataset.action = 'toggle';
 
     const remove = node.querySelector('.filter-step-remove');
     remove.setAttribute('aria-label', `Supprimer ${filter_label(step.filter)}`);
-    remove.dataset.action = 'remove';
 
-    // TODO: déplacer
+    const up = node.querySelector('.filter-step-up');
+    up.setAttribute('aria-label', `Monter ${filter_label(step.filter)}`);
+    up.disabled = index === 0;
+
+    const down = node.querySelector('.filter-step-down');
+    down.setAttribute('aria-label', `Descendre ${filter_label(step.filter)}`);
+    down.disabled = index === state.filterChain.length - 1;
 
     dom.filterChain.append(node);
   });
@@ -254,6 +257,26 @@ export function setup_filters() {
 
         render_chain();
         apply_current_filter();
+        break;
+      case 'up':
+        if (index > 0) {
+          [state.filterChain[index - 1], state.filterChain[index]] = [
+            state.filterChain[index],
+            state.filterChain[index - 1],
+          ];
+          render_chain();
+          apply_current_filter();
+        }
+        break;
+      case 'down':
+        if (index < state.filterChain.length - 1) {
+          [state.filterChain[index + 1], state.filterChain[index]] = [
+            state.filterChain[index],
+            state.filterChain[index + 1],
+          ];
+          render_chain();
+          apply_current_filter();
+        }
         break;
       case 'remove':
         state.filterChain.splice(index, 1);

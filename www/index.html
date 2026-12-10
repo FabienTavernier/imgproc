@@ -135,11 +135,31 @@
 
           <template id="filter-step-tpl">
             <li class="filter-step">
-              <button type="button" class="filter-step-select">
+              <button
+                type="button"
+                class="filter-step-select"
+                data-action="select"
+              >
                 43. Nom du filtre
               </button>
-              <button type="button" class="filter-step-toggle">Activer</button>
-              <button type="button" class="filter-step-remove">
+              <button
+                type="button"
+                class="filter-step-toggle"
+                data-action="toggle"
+              >
+                Activer
+              </button>
+              <button type="button" class="filter-step-up" data-action="up">
+                ↑
+              </button>
+              <button type="button" class="filter-step-down" data-action="down">
+                ↓
+              </button>
+              <button
+                type="button"
+                class="filter-step-remove"
+                data-action="remove"
+              >
                 Supprimer
               </button>
             </li>
