@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Icône imgproc</title>
-  <rect width="512" height="512" rx="112" fill="#17212b" />
-  <rect x="100" y="112" width="312" height="288" rx="28" fill="#ffbb00" />
-  <circle cx="326" cy="198" r="34" fill="#17212b" />
-  <path d="M124 368 224 254l68 76 42-46 54 84z" fill="#17212b" />
+  <rect width="512" height="512" rx="112" fill="#29272b" />
+  <rect x="100" y="112" width="312" height="288" rx="28" fill="#fab" />
+  <circle cx="326" cy="198" r="34" fill="#29272b" />
+  <path d="M124 368 224 254l68 76 42-46 54 84z" fill="#29272b" />
 </svg>

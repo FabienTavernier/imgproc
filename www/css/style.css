@@ -1,13 +1,13 @@
 :root {
-  --accent: #fb0;
-  --accent-hover: #e6a900;
-  --bg: #18191b;
-  --surface: #222428;
-  --border: #30353b;
-  --text: #b6b8bc;
-  --highlight: #f5f5f2;
-  --ok: #00ff23;
-  --err: #ff0041;
+  --accent: #fab;
+  --accent-hover: #db93a1;
+  --bg: #29272b;
+  --surface: #353237;
+  --border: #49434a;
+  --text: #f5eff1;
+  --highlight: #d8d2d5;
+  --ok: #8fd6ae;
+  --err: #ff8f91;
 }
 
 * {
@@ -45,7 +45,6 @@ h2 {
 p.sub {
   color: var(--text);
   margin-top: 0.5rem;
-  max-width: 44rem;
 }
 
 .badges {
