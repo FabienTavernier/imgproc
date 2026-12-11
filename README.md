@@ -84,6 +84,17 @@ les visites suivantes peuvent fonctionner hors ligne.
 >
 > Pour utiliser ces fonctions, configurez BrowserSync avec un certificat approuvé par le téléphone. Avec `mkcert`, le certificat doit couvrir l’adresse IP locale et l’autorité de certification doit être installée sur le téléphone.
 
+## Déploiement sur GitHub Pages
+
+Le workflow `.github/workflows/pages.yml` lance les vérifications sur les pull
+requests, puis compile le module WebAssembly et déploie le contenu de `www/`
+sur GitHub Pages à chaque push sur `main`. Il peut aussi être lancé
+manuellement depuis l’onglet **Actions**.
+
+Dans les paramètres du dépôt, sélectionnez **Settings → Pages → Build and
+deployment → Source: GitHub Actions**. Une fois le workflow terminé, GitHub
+affiche l’URL du site dans le déploiement `github-pages`.
+
 ## Structure
 
 ```text
