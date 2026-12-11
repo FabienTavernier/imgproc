@@ -61,6 +61,28 @@ test('démarre sans image avec les contrôles désactivés', async ({ page }) =>
   await expect(page.locator('.test.pass')).toHaveCount(6);
 });
 
+test('reste accessible hors ligne après sa première visite', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    './manifest.webmanifest',
+  );
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.locator('.test.pass')).toHaveCount(6);
+  await expect(page.locator('h1')).toContainText('imgproc');
+});
+
 test('signale un fichier qui n’est pas une image', async ({ page }) => {
   await page.goto('/');
   await page

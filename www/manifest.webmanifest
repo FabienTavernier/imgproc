@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "imgproc — Filtres d’image",
+  "short_name": "imgproc",
+  "description": "Processeur d’images local avec des filtres Rust et WebAssembly.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17212b",
+  "theme_color": "#17212b",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

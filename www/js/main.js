@@ -36,3 +36,11 @@ setup_export();
 setup_webcam();
 
 run_tests();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .register('./sw.js')
+    .catch((error) =>
+      console.error('Échec de l’enregistrement du service worker :', error),
+    );
+}
